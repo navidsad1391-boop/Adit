@@ -3,16 +3,19 @@ package com.adit.app;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -27,6 +30,7 @@ public class VideoEditorActivity extends Activity {
     private static final int REQUEST_VIDEO = 3001;
     private static final int REQUEST_AUDIO = 3002;
     private static final int REQUEST_STT = 3003;
+    private static final int REQUEST_OVERLAY_IMAGE = 3004;
 
     private interface Operation {
         void run(FFmpegEngine.Callback callback);
@@ -35,6 +39,7 @@ public class VideoEditorActivity extends Activity {
     private final List<Button> operationButtons = new ArrayList<>();
     private File inputVideo;
     private File inputAudio;
+    private File overlayImage;
     private File currentOutput;
     private String assPath;
     private List<CaptionEngine.Word> currentWords = new ArrayList<>();
@@ -54,6 +59,11 @@ public class VideoEditorActivity extends Activity {
     private EditText widthInput;
     private EditText heightInput;
     private EditText fpsInput;
+    private Spinner lookSpinner;
+    private EditText overlayXInput;
+    private EditText overlayYInput;
+    private EditText overlayStartInput;
+    private EditText overlayDurationInput;
     private Button shareButton;
     private Button saveButton;
 
@@ -101,6 +111,8 @@ public class VideoEditorActivity extends Activity {
         content.addView(text("برش، اصلاح رنگ، پاک‌سازی صدا، حذف سکوت و حک کپشن — همه روی دستگاه",
                 15, Color.LTGRAY, false));
         content.addView(operationButton("انتخاب ویدیو", v -> openVideo()));
+        content.addView(operationButton("تایم‌لاین چندکلیپی و ترنزیشن", v ->
+                startActivity(new Intent(this, TimelineActivity.class))));
         fileView = text(inputVideo == null ? "ویدیو انتخاب نشده" : "ویدیو: " + inputVideo.getName(),
                 14, Color.GRAY, false);
         content.addView(fileView);
@@ -119,6 +131,28 @@ public class VideoEditorActivity extends Activity {
         content.addView(operationButton("Natural — طبیعی", v -> autoColor("natural")));
         content.addView(operationButton("Enhanced — تقویت‌شده", v -> autoColor("enhanced")));
         content.addView(operationButton("Creative — خلاقانه", v -> autoColor("creative")));
+        lookSpinner = new Spinner(this);
+        ArrayAdapter<String> lookAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item,
+                new String[]{"مونو", "ویンテージ", "کول", "شارپ", "وینیِت"});
+        lookAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        lookSpinner.setAdapter(lookAdapter);
+        content.addView(lookSpinner);
+        content.addView(operationButton("اعمال فیلتر انتخابی", v -> applyLook()));
+        content.addView(operationButton("پس‌زمینه تار + Fit کامل تصویر", v -> blurredBackground()));
+        content.addView(operationButton("کراپ مرکزی به اندازه خروجی", v -> cropCenter()));
+
+        content.addView(text("لایه استیکر/عکس", 20, Color.WHITE, true));
+        content.addView(operationButton("انتخاب استیکر PNG", v -> openOverlayImage()));
+        overlayXInput = number("X استیکر", "0");
+        overlayYInput = number("Y استیکر", "0");
+        overlayStartInput = number("شروع لایه", "0");
+        overlayDurationInput = number("مدت لایه", "3");
+        content.addView(overlayXInput);
+        content.addView(overlayYInput);
+        content.addView(overlayStartInput);
+        content.addView(overlayDurationInput);
+        content.addView(operationButton("افزودن لایه به ویدیو", v -> addOverlay()));
 
         content.addView(text("صدا و سکوت", 20, Color.WHITE, true));
         content.addView(operationButton("Voice Cleanup", v -> cleanVoice()));
@@ -167,6 +201,13 @@ public class VideoEditorActivity extends Activity {
         intent.setType("audio/*");
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         startActivityForResult(Intent.createChooser(intent, "انتخاب موزیک"), REQUEST_AUDIO);
+    }
+
+    private void openOverlayImage() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.setType("image/*");
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        startActivityForResult(Intent.createChooser(intent, "انتخاب استیکر"), REQUEST_OVERLAY_IMAGE);
     }
 
     private void openStt() {
@@ -218,6 +259,19 @@ public class VideoEditorActivity extends Activity {
                     runOnUiThread(() -> statusView.setText("خطا در خواندن موزیک"));
                 }
             }, "adit-audio-import").start();
+        } else if (requestCode == REQUEST_OVERLAY_IMAGE && data.getData() != null) {
+            Uri uri = data.getData();
+            new Thread(() -> {
+                try {
+                    File copied = AppFiles.copyUriToCache(getApplicationContext(), uri, "sticker");
+                    runOnUiThread(() -> {
+                        overlayImage = copied;
+                        statusView.setText("استیکر آماده است: " + copied.getName());
+                    });
+                } catch (IOException error) {
+                    runOnUiThread(() -> statusView.setText("خطا در خواندن استیکر"));
+                }
+            }, "adit-sticker-import").start();
         } else if (requestCode == REQUEST_STT) {
             Object extra = data.getSerializableExtra("words");
             if (extra instanceof ArrayList) {
@@ -276,6 +330,74 @@ public class VideoEditorActivity extends Activity {
         }
         runOperation(callback -> FFmpegEngine.autoColor(inputVideo.getAbsolutePath(),
                 outputFile("color_" + look + ".mp4").getAbsolutePath(), look, callback));
+    }
+
+    private void applyLook() {
+        if (!requireVideo()) {
+            return;
+        }
+        String[] looks = {"mono", "vintage", "cool", "sharpen", "vignette"};
+        int position = lookSpinner.getSelectedItemPosition();
+        String look = position >= 0 && position < looks.length ? looks[position] : "vignette";
+        runOperation(callback -> FFmpegEngine.applyLook(inputVideo.getAbsolutePath(),
+                outputFile("look_" + look + ".mp4").getAbsolutePath(), look, callback));
+    }
+
+    private void cropCenter() {
+        if (!requireVideo()) {
+            return;
+        }
+        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+        try {
+            retriever.setDataSource(inputVideo.getAbsolutePath());
+            int sourceWidth = Integer.parseInt(retriever.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+            int sourceHeight = Integer.parseInt(retriever.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+            readExportSettings();
+            int cropWidth = Math.min(sourceWidth, exportWidth);
+            int cropHeight = Math.min(sourceHeight, exportHeight);
+            int x = Math.max(0, (sourceWidth - cropWidth) / 2);
+            int y = Math.max(0, (sourceHeight - cropHeight) / 2);
+            runOperation(callback -> FFmpegEngine.crop(inputVideo.getAbsolutePath(),
+                    outputFile("center_crop.mp4").getAbsolutePath(), cropWidth, cropHeight,
+                    x, y, callback));
+        } catch (Exception error) {
+            statusView.setText("خواندن ابعاد ویدیو ممکن نبود: " + error.getMessage());
+        } finally {
+            retriever.release();
+        }
+    }
+
+    private void blurredBackground() {
+        if (!requireVideo()) {
+            return;
+        }
+        readExportSettings();
+        runOperation(callback -> FFmpegEngine.blurredBackground(inputVideo.getAbsolutePath(),
+                outputFile("blurred_background.mp4").getAbsolutePath(), exportWidth, exportHeight,
+                callback));
+    }
+
+    private void addOverlay() {
+        if (!requireVideo() || overlayImage == null) {
+            Toast.makeText(this, "ویدیو و استیکر هر دو لازم هستند", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            int x = Integer.parseInt(overlayXInput.getText().toString().trim());
+            int y = Integer.parseInt(overlayYInput.getText().toString().trim());
+            double start = Double.parseDouble(overlayStartInput.getText().toString().trim());
+            double duration = Double.parseDouble(overlayDurationInput.getText().toString().trim());
+            if (start < 0 || duration <= 0) {
+                throw new NumberFormatException();
+            }
+            runOperation(callback -> FFmpegEngine.overlayImage(inputVideo.getAbsolutePath(),
+                    overlayImage.getAbsolutePath(), outputFile("with_sticker.mp4").getAbsolutePath(),
+                    x, y, start, duration, callback));
+        } catch (NumberFormatException error) {
+            Toast.makeText(this, "مختصات یا تایمینگ استیکر معتبر نیست", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void cleanVoice() {

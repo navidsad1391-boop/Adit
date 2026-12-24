@@ -43,7 +43,7 @@ public final class FFmpegEngine {
                 "eq=brightness=%.3f:contrast=%.3f:saturation=%.3f,"
                         + "colorbalance=rs=%.3f:gs=0:bs=%.3f",
                 eqBrightness, contrast, saturation, warm, -warm);
-        String command = "-y -i " + quote(input) + " -vf " + quote(filter)
+        String command = "-y -i " + quote(input) + " -vf " + filterQuote(filter)
                 + " -c:a copy -c:v libopenh264 -pix_fmt yuv420p " + quote(output);
         execute(command, new File(output), callback);
     }
@@ -109,7 +109,7 @@ public final class FFmpegEngine {
             filters.append(',');
         }
         filters.append("ass=").append(quoteFilterPath(ass));
-        String command = "-y -i " + quote(input) + " -vf " + quote(filters.toString())
+        String command = "-y -i " + quote(input) + " -vf " + filterQuote(filters.toString())
                 + " -c:a copy -c:v libopenh264 -pix_fmt yuv420p "
                 + (fps > 0 ? "-r " + fps + " " : "") + quote(output);
         execute(command, new File(output), callback);
@@ -136,7 +136,7 @@ public final class FFmpegEngine {
         }
         String command = "-y -i " + quote(input);
         if (filters.length() > 0) {
-            command += " -vf " + quote(filters.toString());
+            command += " -vf " + filterQuote(filters.toString());
         }
         command += " -c:a copy -c:v libopenh264 -pix_fmt yuv420p "
                 + (fps > 0 ? "-r " + fps + " " : "") + quote(output);
@@ -160,7 +160,7 @@ public final class FFmpegEngine {
             filter = base + ",zoompan=z='min(zoom+0.001,1.18)':d=1:s=" + size
                     + ":fps=30,fade=t=in:st=0:d=0.25";
         }
-        String command = "-y -loop 1 -framerate 30 -i " + quote(image) + " -vf " + quote(filter)
+        String command = "-y -loop 1 -framerate 30 -i " + quote(image) + " -vf " + filterQuote(filter)
                 + " -t 3 -r 30 -c:v libopenh264 -pix_fmt yuv420p -an " + quote(output);
         execute(command, new File(output), callback);
     }
@@ -202,7 +202,7 @@ public final class FFmpegEngine {
             filter.append('[').append(i).append(":v][").append(i).append(":a]");
         }
         filter.append("concat=n=").append(inputs.size()).append(":v=1:a=1[v][a]");
-        command.append(" -filter_complex ").append(quote(filter.toString()))
+        command.append(" -filter_complex ").append(filterQuote(filter.toString()))
                 .append(" -map [v] -map [a] -c:v libopenh264 -c:a aac -pix_fmt yuv420p ")
                 .append(quote(output));
         execute(command.toString(), new File(output), callback);
@@ -212,6 +212,86 @@ public final class FFmpegEngine {
     public static void addAudio(String video, String audio, String output, Callback callback) {
         String command = "-y -i " + quote(video) + " -i " + quote(audio)
                 + " -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -shortest " + quote(output);
+        execute(command, new File(output), callback);
+    }
+
+    /** Crop a clip to a rectangular region (x/y are pixels). */
+    public static void crop(String input, String output, int width, int height,
+                            int x, int y, Callback callback) {
+        String filter = String.format(Locale.US, "crop=%d:%d:%d:%d,setsar=1", width, height, x, y);
+        String command = "-y -i " + quote(input) + " -vf " + filterQuote(filter)
+                + " -c:a copy -c:v libopenh264 -pix_fmt yuv420p " + quote(output);
+        execute(command, new File(output), callback);
+    }
+
+    /** Fit the whole picture over a blurred, full-frame version of itself. */
+    public static void blurredBackground(String input, String output, int width, int height,
+                                         Callback callback) {
+        String filter = "[0:v]split=2[bgin][fgin];"
+                + "[bgin]scale=" + width + ":" + height
+                + ":force_original_aspect_ratio=increase,crop=" + width + ":" + height
+                + ",gblur=sigma=28[bg];"
+                + "[fgin]scale=" + width + ":" + height
+                + ":force_original_aspect_ratio=decrease,setsar=1[fg];"
+                + "[bg][fg]overlay=(W-w)/2:(H-h)/2[v]";
+        String command = "-y -i " + quote(input) + " -filter_complex " + filterQuote(filter)
+                + " -map [v] -map 0:a? -c:a copy -c:v libopenh264 -pix_fmt yuv420p "
+                + quote(output);
+        execute(command, new File(output), callback);
+    }
+
+    /** Apply a named visual look in addition to the manual color controls. */
+    public static void applyLook(String input, String output, String look, Callback callback) {
+        String filter;
+        if ("mono".equalsIgnoreCase(look)) {
+            filter = "hue=s=0,eq=contrast=1.08:brightness=0.02";
+        } else if ("vintage".equalsIgnoreCase(look)) {
+            filter = "colorbalance=rs=.08:bs=-.08:rm=.04:bm=-.04,eq=saturation=.75:contrast=1.05,vignette=PI/5";
+        } else if ("cool".equalsIgnoreCase(look)) {
+            filter = "colorbalance=rs=-.08:bs=.12,eq=saturation=1.08";
+        } else if ("sharpen".equalsIgnoreCase(look)) {
+            filter = "unsharp=5:5:1.0:5:5:0.0";
+        } else {
+            filter = "eq=contrast=1.05:saturation=1.08,vignette=PI/6";
+        }
+        String command = "-y -i " + quote(input) + " -vf " + filterQuote(filter)
+                + " -c:a copy -c:v libopenh264 -pix_fmt yuv420p " + quote(output);
+        execute(command, new File(output), callback);
+    }
+
+    /** Add a PNG/sticker layer with an optional time window. */
+    public static void overlayImage(String video, String image, String output, int x, int y,
+                                    double startSeconds, double durationSeconds, Callback callback) {
+        double end = startSeconds + Math.max(0.1, durationSeconds);
+        String filter = String.format(Locale.US,
+                "[0:v][1:v]overlay=x=%d:y=%d:enable='between(t,%.3f,%.3f)'[v]", x, y, startSeconds, end);
+        String command = "-y -i " + quote(video) + " -i " + quote(image)
+                + " -filter_complex " + filterQuote(filter)
+                + " -map [v] -map 0:a? -c:a copy -c:v libopenh264 -pix_fmt yuv420p "
+                + quote(output);
+        execute(command, new File(output), callback);
+    }
+
+    /** Crossfade two clips with a named FFmpeg xfade transition. */
+    public static void transition(String first, String second, String output, String transition,
+                                  int width, int height, double duration, Callback callback) {
+        String allowed = "fade|slideleft|slideright|circleopen|circleclose|dissolve|warp|pixelsize";
+        if (!allowed.contains(transition)) {
+            transition = "fade";
+        }
+        double safeDuration = Math.max(0.2, duration);
+        String filter = "[0:v]scale=" + width + ":" + height
+                + ":force_original_aspect_ratio=decrease,pad=" + width + ":" + height
+                + ":(ow-iw)/2:(oh-ih)/2,setsar=1, fps=30[v0];"
+                + "[1:v]scale=" + width + ":" + height
+                + ":force_original_aspect_ratio=decrease,pad=" + width + ":" + height
+                + ":(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30[v1];"
+                + "[v0][v1]xfade=transition=" + transition + ":duration=" + safeDuration
+                + ":offset=1[v];[0:a][1:a]acrossfade=d=" + safeDuration + "[a]";
+        String command = "-y -i " + quote(first) + " -i " + quote(second)
+                + " -filter_complex " + filterQuote(filter)
+                + " -map [v] -map [a] -c:v libopenh264 -c:a aac -pix_fmt yuv420p "
+                + quote(output);
         execute(command, new File(output), callback);
     }
 
@@ -263,6 +343,11 @@ public final class FFmpegEngine {
     /** Quote one command argument without invoking a shell. */
     private static String quote(String value) {
         return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+    }
+
+    /** Quote a complete filter graph while preserving filter-parser escapes. */
+    private static String filterQuote(String value) {
+        return "\"" + value.replace("\"", "\\\"") + "\"";
     }
 
     /** Escape a path embedded in the ASS filter's filter-graph parser. */

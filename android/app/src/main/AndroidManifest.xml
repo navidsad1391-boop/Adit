@@ -20,6 +20,7 @@
         <activity android:name=".SttActivity" android:exported="false" />
         <activity android:name=".WordEditorActivity" android:exported="false" />
         <activity android:name=".AiStudioActivity" android:exported="false" />
+        <activity android:name=".TimelineActivity" android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

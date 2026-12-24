@@ -110,6 +110,7 @@ public class MainActivity extends Activity {
         addFilterButton(filters, "ریلز", CoverTemplate.REEL);
         addFilterButton(filters, "استوری", CoverTemplate.STORY);
         addFilterButton(filters, "یوتیوب", CoverTemplate.YOUTUBE);
+        addFilterButton(filters, "پست تصویری", CoverTemplate.POST);
         content.addView(filters, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -132,6 +133,7 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         section.addView(text("ابزارهای کامل تولید محتوا", 24, Color.WHITE, true));
         section.addView(button("استودیوی ویدیو، برش و خروجی", v -> openVideoEditor()));
+        section.addView(button("تایم‌لاین چندکلیپی و ترنزیشن", v -> openTimeline()));
         section.addView(button("رونویسی واقعی ویدیو با تایمینگ کلمه‌ای", v -> openStt()));
         section.addView(button("AI Studio و Publish Kit", v -> openAiStudio()));
     }
@@ -473,11 +475,13 @@ public class MainActivity extends Activity {
         intent.putExtra("captionText", captionInput.getText().toString());
         intent.putExtra("styleKey", selectedCaptionStyle.key);
         intent.putExtra("words", new ArrayList<>(currentWords));
-        intent.putExtra("width", selectedTemplate != null
-                && CoverTemplate.YOUTUBE.equals(selectedTemplate.category) ? 1280 : 1080);
-        intent.putExtra("height", selectedTemplate != null
-                && CoverTemplate.YOUTUBE.equals(selectedTemplate.category) ? 720 : 1920);
+        intent.putExtra("width", selectedTemplate == null ? 1080 : selectedTemplate.outputWidth());
+        intent.putExtra("height", selectedTemplate == null ? 1920 : selectedTemplate.outputHeight());
         startActivityForResult(intent, REQUEST_VIDEO_EDITOR);
+    }
+
+    private void openTimeline() {
+        startActivity(new Intent(this, TimelineActivity.class));
     }
 
     private void openAiStudio() {
@@ -565,10 +569,8 @@ public class MainActivity extends Activity {
     }
 
     private void saveCover() {
-        boolean youtube = selectedTemplate != null
-                && CoverTemplate.YOUTUBE.equals(selectedTemplate.category);
-        int width = youtube ? 1280 : 1080;
-        int height = youtube ? 720 : 1920;
+        int width = selectedTemplate == null ? 1080 : selectedTemplate.outputWidth();
+        int height = selectedTemplate == null ? 1920 : selectedTemplate.outputHeight();
         Bitmap bitmap = editorPreview.exportBitmap(width, height);
         String name = "adit_cover_" + System.currentTimeMillis() + ".png";
         try {
@@ -602,10 +604,8 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "اول کاور را ذخیره کنید", Toast.LENGTH_SHORT).show();
             return;
         }
-        boolean youtube = selectedTemplate != null
-                && CoverTemplate.YOUTUBE.equals(selectedTemplate.category);
-        int width = youtube ? 1280 : 1080;
-        int height = youtube ? 720 : 1920;
+        int width = selectedTemplate == null ? 1080 : selectedTemplate.outputWidth();
+        int height = selectedTemplate == null ? 1920 : selectedTemplate.outputHeight();
         File directory = getExternalFilesDir(Environment.DIRECTORY_MOVIES);
         if (directory == null) {
             directory = getCacheDir();
