@@ -30,6 +30,16 @@ android {
     }
 }
 
+// ML Kit and AndroidX can request different Kotlin stdlib splits. Kotlin 1.8
+// merged jdk7/jdk8 into the main stdlib, so keep every coordinate aligned.
+configurations.all {
+    resolutionStrategy.force(
+            'org.jetbrains.kotlin:kotlin-stdlib:1.8.22',
+            'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22',
+            'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+    )
+}
+
 dependencies {
     implementation 'dev.ffmpegkit-maintained:ffmpeg-kit-full:8.1.7'
     implementation 'androidx.core:core:1.13.1'
