@@ -115,19 +115,25 @@ preview.html    generated live gallery
 
 ## Timing note
 
-Word timings are estimated from text length as a stand-in for a real STT engine
-such as Whisper. Replace `estimate_word_timings()` with real word timestamps;
-the exporters consume the same `Word(start, end, text)` objects. ASS animation
+The Python text-only helper estimates word timings from text length; the native
+Android app additionally provides real Vosk word timestamps for recorded or
+imported media. Replace `estimate_word_timings()` with real word timestamps when
+integrating another STT provider; exporters consume the same
+`Word(start, end, text)` objects. ASS animation
 is best inspected with an ASS/libass-compatible renderer; SRT and WebVTT are
 intentionally simpler formats.
 
 ## Android APK
 
-The native Android MVP is in `android/`. It includes a cover gallery, image
-selection, text editing, color adjustments, motion previews, speech/text
-captions, and SRT/VTT/ASS export. Build instructions and current limitations
-are in `android/README.md`; `.github/workflows/adit-android.yml` builds the
-debug APK and uploads it as a CI artifact.
+The native Android editor is in `android/`. It includes 43 cover presets, 41
+caption styles, offline Vosk word-timestamp STT, microphone recording, video
+trim/split/concat/transitions, color and audio cleanup, ASS burn-in, motion
+rendering, on-device ML Kit background removal, AI Studio, Publish Kit,
+SRT/VTT/ASS export and user-initiated sharing to installed mobile apps. Build
+instructions, external-service privacy notes
+and the runtime verification boundary are in `android/README.md`;
+`.github/workflows/adit-android.yml` builds/tests the APK and publishes it as a
+CI artifact and release asset.
 
 ## License
 

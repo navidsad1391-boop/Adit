@@ -57,6 +57,9 @@ jobs:
           exit "$status"
         working-directory: android
 
+      - name: Check APK ZIP integrity
+        run: unzip -t android/app/build/outputs/apk/debug/app-debug.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

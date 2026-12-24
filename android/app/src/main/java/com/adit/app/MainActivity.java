@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     private String categoryFilter = "all";
     private CoverTemplate selectedTemplate;
     private Bitmap selectedImage;
+    private Bitmap originalSelectedImage;
     private List<CaptionEngine.Word> currentWords = new ArrayList<>();
     private CaptionStyle selectedCaptionStyle = CaptionStyle.defaultStyle();
     private File lastCoverFile;
@@ -206,6 +207,7 @@ public class MainActivity extends Activity {
     private void selectTemplate(CoverTemplate template) {
         selectedTemplate = template;
         selectedImage = null;
+        originalSelectedImage = null;
         editorPreview.setTemplate(template);
         editorPreview.setImage(null);
         titleInput.setText(template.title);
@@ -247,6 +249,8 @@ public class MainActivity extends Activity {
         editorSection.addView(subtitleInput);
 
         editorSection.addView(button("انتخاب تصویر از گالری", v -> openImagePicker()));
+        editorSection.addView(button("حذف پس‌زمینه سوژه با ML Kit", v -> removeBackground()));
+        editorSection.addView(button("بازگشت به تصویر اصلی", v -> restoreOriginalImage()));
         editorSection.addView(button("پخش پیش‌نمایش موشن", v -> editorPreview.playMotion()));
 
         Spinner motion = new Spinner(this);
@@ -561,11 +565,49 @@ public class MainActivity extends Activity {
         }
         try {
             selectedImage = decodeBitmap(data.getData());
+            originalSelectedImage = selectedImage;
             editorPreview.setImage(selectedImage);
             Toast.makeText(this, "تصویر اضافه شد", Toast.LENGTH_SHORT).show();
         } catch (IOException error) {
             Toast.makeText(this, "تصویر قابل خواندن نیست", Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void removeBackground() {
+        if (selectedImage == null) {
+            Toast.makeText(this, "اول یک تصویر انتخاب کنید", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (originalSelectedImage == null) {
+            originalSelectedImage = selectedImage;
+        }
+        Toast.makeText(this, "در حال جداسازی سوژه روی دستگاه…", Toast.LENGTH_SHORT).show();
+        BackgroundRemover.removeBackground(selectedImage, new BackgroundRemover.Callback() {
+            @Override
+            public void onSuccess(Bitmap foreground) {
+                runOnUiThread(() -> {
+                    selectedImage = foreground;
+                    editorPreview.setImage(foreground);
+                    Toast.makeText(MainActivity.this, "پس‌زمینه حذف شد؛ نتیجه را بازبینی کن",
+                            Toast.LENGTH_LONG).show();
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        "حذف پس‌زمینه ممکن نشد: " + message, Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private void restoreOriginalImage() {
+        if (originalSelectedImage == null) {
+            Toast.makeText(this, "تصویر اصلی در دسترس نیست", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        selectedImage = originalSelectedImage;
+        editorPreview.setImage(selectedImage);
     }
 
     private Bitmap decodeBitmap(Uri uri) throws IOException {
