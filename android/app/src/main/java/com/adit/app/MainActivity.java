@@ -471,11 +471,11 @@ public class MainActivity extends Activity {
         byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
         if (Build.VERSION.SDK_INT >= 29) {
             ContentValues values = new ContentValues();
-            values.put(MediaStore.Downloads.Media.DISPLAY_NAME, name);
-            values.put(MediaStore.Downloads.Media.MIME_TYPE, mime);
-            values.put(MediaStore.Downloads.Media.RELATIVE_PATH,
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+            values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH,
                     Environment.DIRECTORY_DOWNLOADS + "/Adit");
-            Uri uri = getContentResolver().insert(MediaStore.Downloads.Media.EXTERNAL_CONTENT_URI, values);
+            Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
             if (uri == null) {
                 throw new IOException("Storage unavailable");
             }
