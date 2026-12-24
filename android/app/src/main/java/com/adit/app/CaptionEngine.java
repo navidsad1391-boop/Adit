@@ -315,8 +315,8 @@ public final class CaptionEngine {
             }
         }
         if ("typewriter".equals(style.entrance) && activeRenderIndex >= 0) {
-            rendered.get(activeRenderIndex).append("{\\r")
-                    .append(assColorTag(style.highlightColor, "1c")).append("}|");
+            String cursor = "{\\r" + assColorTag(style.highlightColor, "1c") + "}|";
+            rendered.set(activeRenderIndex, rendered.get(activeRenderIndex) + cursor);
         }
         if (rendered.isEmpty()) {
             return "";
