@@ -81,6 +81,14 @@ public class VideoEditorActivity extends Activity {
                 captionStyle = CaptionStyle.defaultStyle();
             }
         }
+        String textColor = getIntent().getStringExtra("textColor");
+        String highlightColor = getIntent().getStringExtra("highlightColor");
+        if (textColor != null && textColor.matches("[0-9A-Fa-f]{6}")) {
+            captionStyle.textColor = textColor.toUpperCase(Locale.US);
+        }
+        if (highlightColor != null && highlightColor.matches("[0-9A-Fa-f]{6}")) {
+            captionStyle.highlightColor = highlightColor.toUpperCase(Locale.US);
+        }
         exportWidth = getIntent().getIntExtra("width", exportWidth);
         exportHeight = getIntent().getIntExtra("height", exportHeight);
         assPath = getIntent().getStringExtra("assPath");

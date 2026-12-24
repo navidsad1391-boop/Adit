@@ -83,6 +83,7 @@ public class AiStudioActivity extends Activity {
         content.addView(button("به‌روزرسانی Publish Kit از نتیجه AI", v -> updatePublishKit()));
         content.addView(button("کپی Caption و هشتگ", v -> copyPublishKit()));
         content.addView(button("اشتراک Publish Kit", v -> sharePublishKit()));
+        content.addView(button("انتشار در اپ انتخابی", v -> shareToSelectedApp()));
         content.addView(button("ذخیره Publish Kit", v -> savePublishKit()));
 
         content.addView(text("تولید تصویر با AI", 22, Color.WHITE, true));
@@ -184,6 +185,13 @@ public class AiStudioActivity extends Activity {
         } catch (IOException error) {
             Toast.makeText(this, "خطا در آماده‌سازی اشتراک", Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void shareToSelectedApp() {
+        boolean direct = SocialShare.shareTextAndMedia(this, publishInput.getText().toString(),
+                generatedImage, generatedImage == null ? "text/plain" : "image/jpeg", platform());
+        Toast.makeText(this, direct ? "اپ انتخابی باز شد؛ caption هم کپی شد"
+                : "اپ انتخابی نصب نیست؛ از صفحه اشتراک استفاده کن", Toast.LENGTH_LONG).show();
     }
 
     private void savePublishKit() {

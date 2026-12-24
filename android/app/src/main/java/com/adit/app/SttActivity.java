@@ -1,7 +1,10 @@
 package com.adit.app;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.media.MediaRecorder;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -24,6 +27,7 @@ import java.util.List;
 /** Offline Vosk transcription screen with real word timestamps. */
 public class SttActivity extends Activity {
     private static final int REQUEST_MEDIA = 2001;
+    private static final int REQUEST_RECORD_PERMISSION = 2002;
 
     private Spinner languageSpinner;
     private TextView statusView;
@@ -31,6 +35,10 @@ public class SttActivity extends Activity {
     private TextView fileView;
     private Button transcribeButton;
     private Button useButton;
+    private Button recordButton;
+    private MediaRecorder recorder;
+    private File recordingFile;
+    private boolean recording;
     private Uri selectedUri;
     private File mediaFile;
     private List<CaptionEngine.Word> recognizedWords = new ArrayList<>();
@@ -87,6 +95,8 @@ public class SttActivity extends Activity {
         });
         content.addView(languageSpinner);
         content.addView(button("انتخاب فایل صوتی یا ویدیو", v -> openMedia()));
+        recordButton = button("ضبط میکروفون و رونویسی", v -> toggleRecording());
+        content.addView(recordButton);
         fileView = text("فایل انتخاب نشده", 14, Color.GRAY, false);
         content.addView(fileView);
         transcribeButton = button("شروع رونویسی و تایمینگ کلمه‌ای", v -> startTranscription());
@@ -101,6 +111,78 @@ public class SttActivity extends Activity {
         content.addView(useButton);
         content.addView(text("برای مدل فارسی حدود ۴۷ مگابایت و برای عربی حدود ۳۱۸ مگابایت فضای ذخیره‌سازی لازم است.",
                 13, Color.GRAY, false));
+    }
+
+    private void toggleRecording() {
+        if (recording) {
+            stopRecording();
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},
+                    REQUEST_RECORD_PERMISSION);
+            return;
+        }
+        startRecording();
+    }
+
+    private void startRecording() {
+        try {
+            recordingFile = File.createTempFile("adit-mic-", ".m4a", getCacheDir());
+            recorder = new MediaRecorder();
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+            recorder.setOutputFile(recordingFile.getAbsolutePath());
+            recorder.prepare();
+            recorder.start();
+            recording = true;
+            recordButton.setText("توقف ضبط و شروع رونویسی");
+            statusView.setText("در حال ضبط صدا…");
+        } catch (Exception error) {
+            releaseRecorder();
+            statusView.setText("ضبط میکروفون ممکن نبود: " + error.getMessage());
+        }
+    }
+
+    private void stopRecording() {
+        if (!recording) {
+            return;
+        }
+        try {
+            recorder.stop();
+            recording = false;
+            releaseRecorder();
+            mediaFile = recordingFile;
+            fileView.setText("صدا ضبط شد: " + recordingFile.getName());
+            recordButton.setText("ضبط میکروفون و رونویسی");
+            statusView.setText("صدا آماده رونویسی است");
+            startTranscription();
+        } catch (Exception error) {
+            recording = false;
+            releaseRecorder();
+            statusView.setText("ضبط کامل نشد: " + error.getMessage());
+        }
+    }
+
+    private void releaseRecorder() {
+        if (recorder != null) {
+            try {
+                recorder.release();
+            } catch (Exception ignored) {
+            }
+            recorder = null;
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_RECORD_PERMISSION && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            startRecording();
+        }
     }
 
     private void openMedia() {
@@ -190,6 +272,13 @@ public class SttActivity extends Activity {
                         });
                     }
                 });
+    }
+
+    @Override
+    protected void onDestroy() {
+        recording = false;
+        releaseRecorder();
+        super.onDestroy();
     }
 
     private void useCaptions() {

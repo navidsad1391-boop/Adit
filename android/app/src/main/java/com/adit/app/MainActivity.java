@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
     private EditText captionTextColor;
     private EditText captionHighlightColor;
     private Spinner captionExportMode;
+    private Spinner publishPlatformSpinner;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -136,6 +137,14 @@ public class MainActivity extends Activity {
         section.addView(button("تایم‌لاین چندکلیپی و ترنزیشن", v -> openTimeline()));
         section.addView(button("رونویسی واقعی ویدیو با تایمینگ کلمه‌ای", v -> openStt()));
         section.addView(button("AI Studio و Publish Kit", v -> openAiStudio()));
+        section.addView(text("پلتفرم انتشار", 16, Color.LTGRAY, false));
+        publishPlatformSpinner = new Spinner(this);
+        ArrayAdapter<String> publishAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item,
+                new String[]{"Instagram", "TikTok", "Telegram", "YouTube"});
+        publishAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        publishPlatformSpinner.setAdapter(publishAdapter);
+        section.addView(publishPlatformSpinner);
     }
 
     private void addFilterButton(LinearLayout parent, String label, String value) {
@@ -323,7 +332,8 @@ public class MainActivity extends Activity {
         section.addView(text("استایل کپشن (۴۱ قالب)", 16, Color.LTGRAY, false));
         captionStyleSpinner = new Spinner(this);
         List<String> styleNames = new ArrayList<>();
-        for (CaptionStyle style : CaptionStyle.all()) {
+        List<CaptionStyle> availableStyles = CaptionStyle.all();
+        for (CaptionStyle style : availableStyles) {
             styleNames.add(style.nameFa + " · " + style.nameEn
                     + (style.pro ? " · PRO" : "") + (style.isNew ? " · NEW" : ""));
         }
@@ -334,8 +344,8 @@ public class MainActivity extends Activity {
         captionStyleSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                selectedCaptionStyle = CaptionStyle.all().get(position).copy();
-                if (captionTextColor != null) {
+                selectedCaptionStyle = availableStyles.get(position).copy();
+                if (captionTextColor != null && captionHighlightColor != null) {
                     captionTextColor.setText(selectedCaptionStyle.textColor);
                     captionHighlightColor.setText(selectedCaptionStyle.highlightColor);
                 }
@@ -351,6 +361,12 @@ public class MainActivity extends Activity {
                 selectedCaptionStyle.highlightColor);
         section.addView(captionTextColor);
         section.addView(captionHighlightColor);
+        for (int i = 0; i < availableStyles.size(); i++) {
+            if (availableStyles.get(i).key.equals(selectedCaptionStyle.key)) {
+                captionStyleSpinner.setSelection(i);
+                break;
+            }
+        }
         section.addView(button("ساخت کپشن کلمه‌به‌کلمه", v -> generateCaptions()));
         section.addView(button("ویرایش متن و تایمینگ هر کلمه", v -> openWordEditor()));
         section.addView(button("شروع گفتار و ساخت کپشن", v -> startVoice()));
@@ -440,7 +456,7 @@ public class MainActivity extends Activity {
         if (selectedCaptionStyle == null) {
             selectedCaptionStyle = CaptionStyle.defaultStyle();
         }
-        if (captionTextColor != null) {
+        if (captionTextColor != null && captionHighlightColor != null) {
             selectedCaptionStyle.textColor = validColor(captionTextColor.getText().toString(),
                     selectedCaptionStyle.textColor);
             selectedCaptionStyle.highlightColor = validColor(
@@ -474,10 +490,28 @@ public class MainActivity extends Activity {
         Intent intent = new Intent(this, VideoEditorActivity.class);
         intent.putExtra("captionText", captionInput.getText().toString());
         intent.putExtra("styleKey", selectedCaptionStyle.key);
+        intent.putExtra("textColor", selectedCaptionStyle.textColor);
+        intent.putExtra("highlightColor", selectedCaptionStyle.highlightColor);
         intent.putExtra("words", new ArrayList<>(currentWords));
         intent.putExtra("width", selectedTemplate == null ? 1080 : selectedTemplate.outputWidth());
         intent.putExtra("height", selectedTemplate == null ? 1920 : selectedTemplate.outputHeight());
         startActivityForResult(intent, REQUEST_VIDEO_EDITOR);
+    }
+
+    private String selectedPublishPlatform() {
+        if (publishPlatformSpinner == null) {
+            return "instagram";
+        }
+        switch (publishPlatformSpinner.getSelectedItemPosition()) {
+            case 1:
+                return "tiktok";
+            case 2:
+                return "telegram";
+            case 3:
+                return "youtube";
+            default:
+                return "instagram";
+        }
     }
 
     private void openTimeline() {
@@ -596,7 +630,10 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "اول کاور را ذخیره کنید", Toast.LENGTH_SHORT).show();
             return;
         }
-        AppFiles.share(this, lastCoverFile, "image/png");
+        String caption = selectedTemplate == null ? "Adit cover"
+                : selectedTemplate.title + "\n" + selectedTemplate.subtitle;
+        SocialShare.shareTextAndMedia(this, caption, lastCoverFile, "image/png",
+                selectedPublishPlatform());
     }
 
     private void createMotionFromCover() {
@@ -648,7 +685,10 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "اول ویدیو موشن را بسازید", Toast.LENGTH_SHORT).show();
             return;
         }
-        AppFiles.share(this, lastMotionFile, "video/mp4");
+        String caption = selectedTemplate == null ? "Adit motion"
+                : selectedTemplate.title + "\n" + selectedTemplate.subtitle;
+        SocialShare.shareTextAndMedia(this, caption, lastMotionFile, "video/mp4",
+                selectedPublishPlatform());
     }
 
     private String writeBitmap(Bitmap bitmap, String name) throws IOException {

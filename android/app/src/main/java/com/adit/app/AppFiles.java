@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.webkit.MimeTypeMap;
 
 import androidx.core.content.FileProvider;
 
@@ -26,7 +27,7 @@ public final class AppFiles {
 
     public static File copyUriToCache(Context context, Uri uri, String prefix) throws IOException {
         String name = displayName(context, uri);
-        String extension = extension(name);
+        String extension = extension(name, context.getContentResolver().getType(uri));
         File directory = new File(context.getCacheDir(), "imports");
         if (!directory.exists() && !directory.mkdirs()) {
             throw new IOException("Could not create import directory");
@@ -100,7 +101,11 @@ public final class AppFiles {
         String type = mimeType != null && mimeType.startsWith("image/")
                 ? Environment.DIRECTORY_PICTURES : mimeType != null && mimeType.startsWith("video/")
                 ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_DOWNLOADS;
-        File directory = new File(context.getExternalFilesDir(type), "Adit");
+        File external = context.getExternalFilesDir(type);
+        if (external == null) {
+            external = context.getFilesDir();
+        }
+        File directory = new File(external, "Adit");
         if (!directory.exists() && !directory.mkdirs()) {
             throw new IOException("Could not create output directory");
         }
@@ -139,9 +144,18 @@ public final class AppFiles {
         return name.replaceAll("[^a-zA-Z0-9._()\\- ]", "_");
     }
 
-    private static String extension(String name) {
+    private static String extension(String name, String mimeType) {
         int dot = name.lastIndexOf('.');
-        return dot >= 0 && dot + 1 < name.length() ? name.substring(dot) : ".media";
+        if (dot >= 0 && dot + 1 < name.length()) {
+            return name.substring(dot);
+        }
+        if (mimeType != null) {
+            String mimeExtension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType);
+            if (mimeExtension != null) {
+                return "." + mimeExtension;
+            }
+        }
+        return ".media";
     }
 
     private static void copy(InputStream input, OutputStream output) throws IOException {
