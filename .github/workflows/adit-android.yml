@@ -62,15 +62,33 @@ jobs:
 
       - name: Publish APK for download
         if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -e
           mkdir -p artifacts
           cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/app-debug.apk
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f artifacts/app-debug.apk
-          if git diff --cached --quiet; then
-            echo "APK already up to date"
-            exit 0
+          apk_size=$(stat -c%s artifacts/app-debug.apk)
+          echo "Built APK size: $apk_size bytes"
+          # Git rejects blobs over 100 MB. Keep the branch copy for small builds
+          # and always publish the complete APK as a release asset as well.
+          if [ "$apk_size" -le 90000000 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -f artifacts/app-debug.apk
+            if git diff --cached --quiet; then
+              echo "APK already up to date"
+            else
+              git commit -m "Build Android debug APK"
+              git push origin "HEAD:arena/f31fc9d0-adit"
+            fi
+          else
+            echo "::notice::APK exceeds the Git blob limit; release asset is the download source."
           fi
-          git commit -m "Build Android debug APK"
-          git push origin "HEAD:arena/f31fc9d0-adit"
+          if gh release view adit-debug --repo navidsad1391-boop/Adit >/dev/null 2>&1; then
+            gh release upload adit-debug artifacts/app-debug.apk --repo navidsad1391-boop/Adit --clobber
+          else
+            gh release create adit-debug artifacts/app-debug.apk --repo navidsad1391-boop/Adit \
+              --title "Adit Android debug APK" \
+              --notes "Native Adit editor build. Download app-debug.apk and install on Android."
+          fi
