@@ -365,7 +365,11 @@ public class VideoEditorActivity extends Activity {
         } catch (Exception error) {
             statusView.setText("خواندن ابعاد ویدیو ممکن نبود: " + error.getMessage());
         } finally {
-            retriever.release();
+            try {
+                retriever.release();
+            } catch (IOException ignored) {
+                // The metadata reader is best-effort; FFmpeg can still use the file.
+            }
         }
     }
 
