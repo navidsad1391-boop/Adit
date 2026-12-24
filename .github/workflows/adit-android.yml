@@ -47,14 +47,11 @@ jobs:
             echo "::error::Gradle build failed with exit code $status"
             echo "::error::Gradle log size: $(wc -c < /tmp/adit-gradle.log) bytes"
             echo "::error::Gradle normalized lines: $(tr '\r' '\n' < /tmp/adit-gradle.log | wc -l)"
-            echo "::notice::Compiler diagnostics:"
-            tr '\r' '\n' < /tmp/adit-gradle.log | grep -Ei -A8 -B8 'error:|cannot find symbol|incompatible types|unreported exception|compilation failed|could not|failed to|exception|duplicate' | tail -160 | cut -c1-500 | sed 's/%/%25/g' | while IFS= read -r line; do
-              echo "::error::$line"
-            done
-            echo "::notice::Last Gradle lines (compiler context):"
-            tr '\r' '\n' < /tmp/adit-gradle.log | tail -220 | cut -c1-500 | sed 's/%/%25/g' | while IFS= read -r line; do
-              echo "::error::$line"
-            done
+            diagnostics=$(tr '\r' '\n' < /tmp/adit-gradle.log | grep -Ei -A10 -B10 'error:|cannot find symbol|incompatible types|unreported exception|compilation failed|could not|failed to|exception|duplicate' | tail -100 | cut -c1-500 | tr '\n' ' ' | sed 's/%/%25/g')
+            if [ -z "$diagnostics" ]; then
+              diagnostics=$(tr '\r' '\n' < /tmp/adit-gradle.log | tail -100 | cut -c1-500 | tr '\n' ' ' | sed 's/%/%25/g')
+            fi
+            echo "::error::Gradle diagnostics: $(printf '%s' "$diagnostics" | cut -c1-12000)"
           fi
           exit "$status"
         working-directory: android
