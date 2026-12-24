@@ -6,9 +6,15 @@ import com.arthenica.ffmpegkit.FFmpegSessionCompleteCallback;
 import com.arthenica.ffmpegkit.ReturnCode;
 
 import java.io.File;
+import java.io.IOException;
+import java.util.List;
 import java.util.Locale;
 
-/** FFmpeg commands used by the native video tools. All work happens on device. */
+/**
+ * On-device FFmpeg commands used by the native video tools.
+ * Every method runs asynchronously except {@link #executeSync(String)}, which
+ * is intended for a worker thread (for example Vosk audio preparation).
+ */
 public final class FFmpegEngine {
     private FFmpegEngine() {
     }
@@ -23,8 +29,8 @@ public final class FFmpegEngine {
                             double endSeconds, Callback callback) {
         double duration = Math.max(0.1, endSeconds - startSeconds);
         String command = String.format(Locale.US,
-                "-y -ss %.3f -i %s -t %.3f -c copy %s",
-                startSeconds, quote(input), duration, quote(output));
+                "-y -ss %.3f -i %s -t %.3f -c:v libx264 -c:a aac -pix_fmt yuv420p %s",
+                Math.max(0, startSeconds), quote(input), duration, quote(output));
         execute(command, new File(output), callback);
     }
 
@@ -38,8 +44,27 @@ public final class FFmpegEngine {
                         + "colorbalance=rs=%.3f:gs=0:bs=%.3f",
                 eqBrightness, contrast, saturation, warm, -warm);
         String command = "-y -i " + quote(input) + " -vf " + quote(filter)
-                + " -c:a copy " + quote(output);
+                + " -c:a copy -c:v libx264 -pix_fmt yuv420p " + quote(output);
         execute(command, new File(output), callback);
+    }
+
+    /** Natural, Enhanced or Creative auto-color look. */
+    public static void autoColor(String input, String output, String look, Callback callback) {
+        float brightness = 1.0f;
+        float contrast = 1.0f;
+        float saturation = 1.0f;
+        float warmth = 0.0f;
+        if ("enhanced".equalsIgnoreCase(look)) {
+            brightness = 1.08f;
+            contrast = 1.12f;
+            saturation = 1.18f;
+        } else if ("creative".equalsIgnoreCase(look)) {
+            brightness = 1.04f;
+            contrast = 1.08f;
+            saturation = 1.35f;
+            warmth = 0.22f;
+        }
+        colorCorrect(input, output, brightness, contrast, saturation, warmth, callback);
     }
 
     public static void cleanVoice(String input, String output, Callback callback) {
@@ -51,17 +76,70 @@ public final class FFmpegEngine {
 
     /** Remove long silence from the audio track; video is copied unchanged. */
     public static void removeSilenceAudio(String input, String output, Callback callback) {
-        String filter = "silenceremove=start_periods=1:start_duration=0.4:start_threshold=-45dB:"
-                + "stop_periods=-1:stop_duration=0.4:stop_threshold=-45dB";
+        removeSilenceAudio(input, output, 0.4, callback);
+    }
+
+    public static void removeSilenceAudio(String input, String output, double thresholdSeconds,
+                                          Callback callback) {
+        double duration = Math.max(0.15, thresholdSeconds);
+        String filter = String.format(Locale.US,
+                "silenceremove=start_periods=1:start_duration=%.2f:start_threshold=-45dB:"
+                        + "stop_periods=-1:stop_duration=%.2f:stop_threshold=-45dB",
+                duration, duration);
         String command = "-y -i " + quote(input) + " -af " + quote(filter)
                 + " -c:v copy -c:a aac -shortest " + quote(output);
         execute(command, new File(output), callback);
     }
 
     public static void burnAss(String input, String ass, String output, Callback callback) {
-        String filter = "ass=" + ass;
-        String command = "-y -i " + quote(input) + " -vf " + quote(filter)
-                + " -c:a copy -c:v libx264 -pix_fmt yuv420p " + quote(output);
+        burnAss(input, ass, output, 0, 0, 0, callback);
+    }
+
+    /** Burn styled ASS captions and optionally scale/pad to an export size. */
+    public static void burnAss(String input, String ass, String output, int width, int height,
+                               int fps, Callback callback) {
+        StringBuilder filters = new StringBuilder();
+        if (width > 0 && height > 0) {
+            filters.append("scale=").append(width).append(':').append(height)
+                    .append(":force_original_aspect_ratio=decrease,pad=").append(width)
+                    .append(':').append(height).append(":(ow-iw)/2:(oh-ih)/2:black,setsar=1");
+            if (fps > 0) {
+                filters.append(",fps=").append(fps);
+            }
+            filters.append(',');
+        }
+        filters.append("ass=").append(quoteFilterPath(ass));
+        String command = "-y -i " + quote(input) + " -vf " + quote(filters.toString())
+                + " -c:a copy -c:v libx264 -pix_fmt yuv420p "
+                + (fps > 0 ? "-r " + fps + " " : "") + quote(output);
+        execute(command, new File(output), callback);
+    }
+
+    /** Render a video with optional ASS and a chosen resolution/frame rate. */
+    public static void render(String input, String output, String ass, int width, int height,
+                              int fps, Callback callback) {
+        if (ass != null && !ass.trim().isEmpty()) {
+            burnAss(input, ass, output, width, height, fps, callback);
+            return;
+        }
+        StringBuilder filters = new StringBuilder();
+        if (width > 0 && height > 0) {
+            filters.append("scale=").append(width).append(':').append(height)
+                    .append(":force_original_aspect_ratio=decrease,pad=").append(width)
+                    .append(':').append(height).append(":(ow-iw)/2:(oh-ih)/2:black,setsar=1");
+        }
+        if (fps > 0) {
+            if (filters.length() > 0) {
+                filters.append(',');
+            }
+            filters.append("fps=").append(fps);
+        }
+        String command = "-y -i " + quote(input);
+        if (filters.length() > 0) {
+            command += " -vf " + quote(filters.toString());
+        }
+        command += " -c:a copy -c:v libx264 -pix_fmt yuv420p "
+                + (fps > 0 ? "-r " + fps + " " : "") + quote(output);
         execute(command, new File(output), callback);
     }
 
@@ -82,21 +160,99 @@ public final class FFmpegEngine {
             filter = base + ",zoompan=z='min(zoom+0.001,1.18)':d=1:s=" + size
                     + ":fps=30,fade=t=in:st=0:d=0.25";
         }
-        String command = "-y -loop 1 -i " + quote(image) + " -vf " + quote(filter)
+        String command = "-y -loop 1 -framerate 30 -i " + quote(image) + " -vf " + quote(filter)
                 + " -t 3 -r 30 -c:v libx264 -pix_fmt yuv420p -an " + quote(output);
         execute(command, new File(output), callback);
     }
 
+    /** Split a clip into two accurately re-encoded files. */
+    public static void split(String input, String firstOutput, String secondOutput,
+                             double atSeconds, Callback callback) {
+        File first = new File(firstOutput);
+        File second = new File(secondOutput);
+        String firstCommand = String.format(Locale.US,
+                "-y -i %s -t %.3f -c:v libx264 -c:a aac -pix_fmt yuv420p %s",
+                quote(input), Math.max(0.1, atSeconds), quote(firstOutput));
+        String secondCommand = String.format(Locale.US,
+                "-y -ss %.3f -i %s -c:v libx264 -c:a aac -pix_fmt yuv420p %s",
+                Math.max(0, atSeconds), quote(input), quote(secondOutput));
+        execute(firstCommand, first, new Callback() {
+            @Override
+            public void onSuccess(File output) {
+                execute(secondCommand, second, callback);
+            }
+
+            @Override
+            public void onError(String message) {
+                callback.onError(message);
+            }
+        });
+    }
+
+    /** Concatenate clips with matching video/audio streams. */
+    public static void concat(List<String> inputs, String output, Callback callback) {
+        if (inputs == null || inputs.isEmpty()) {
+            callback.onError("No clips selected");
+            return;
+        }
+        StringBuilder command = new StringBuilder("-y");
+        StringBuilder filter = new StringBuilder();
+        for (int i = 0; i < inputs.size(); i++) {
+            command.append(" -i ").append(quote(inputs.get(i)));
+            filter.append('[').append(i).append(":v][").append(i).append(":a]");
+        }
+        filter.append("concat=n=").append(inputs.size()).append(":v=1:a=1[v][a]");
+        command.append(" -filter_complex ").append(quote(filter.toString()))
+                .append(" -map [v] -map [a] -c:v libx264 -c:a aac -pix_fmt yuv420p ")
+                .append(quote(output));
+        execute(command.toString(), new File(output), callback);
+    }
+
+    /** Add or replace the audio track, trimming to the shorter stream. */
+    public static void addAudio(String video, String audio, String output, Callback callback) {
+        String command = "-y -i " + quote(video) + " -i " + quote(audio)
+                + " -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -shortest " + quote(output);
+        execute(command, new File(output), callback);
+    }
+
+    /** Decode any media to 16 kHz mono signed 16-bit PCM for offline Vosk STT. */
+    public static void extractPcmSync(String input, String output) throws IOException {
+        String command = "-y -i " + quote(input)
+                + " -vn -ac 1 -ar 16000 -f s16le " + quote(output);
+        executeSync(command);
+        File file = new File(output);
+        if (!file.exists() || file.length() == 0) {
+            throw new IOException("FFmpeg produced no audio");
+        }
+    }
+
+    /** Blocking variant for worker threads; never call it on the UI thread. */
+    public static String executeSync(String command) throws IOException {
+        FFmpegSession session = FFmpegKit.execute(command);
+        if (!ReturnCode.isSuccess(session.getReturnCode())) {
+            String message = session.getOutput();
+            throw new IOException(message == null || message.trim().isEmpty()
+                    ? "FFmpeg command failed" : message);
+        }
+        return session.getOutput();
+    }
+
     private static void execute(String command, File output, Callback callback) {
+        File parent = output.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            callback.onError("Could not create output directory");
+            return;
+        }
         FFmpegKit.executeAsync(command, new FFmpegSessionCompleteCallback() {
             @Override
             public void apply(FFmpegSession session) {
-                if (ReturnCode.isSuccess(session.getReturnCode()) && output.exists()) {
+                if (ReturnCode.isSuccess(session.getReturnCode()) && output.exists()
+                        && output.length() > 0) {
                     callback.onSuccess(output);
                 } else {
                     String message = session.getOutput();
                     if (message == null || message.trim().isEmpty()) {
-                        message = "FFmpeg command failed";
+                        message = "FFmpeg command failed: " + session.getReturnCode();
                     }
                     callback.onError(message);
                 }
@@ -104,7 +260,19 @@ public final class FFmpegEngine {
         });
     }
 
+    /** Quote one command argument without invoking a shell. */
     private static String quote(String value) {
         return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+    }
+
+    /** Escape a path embedded in the ASS filter's filter-graph parser. */
+    private static String quoteFilterPath(String value) {
+        String escaped = value.replace("\\", "\\\\")
+                .replace("'", "\\'")
+                .replace(":", "\\:")
+                .replace(",", "\\,")
+                .replace("[", "\\[")
+                .replace("]", "\\]");
+        return "'" + escaped + "'";
     }
 }

@@ -104,6 +104,10 @@ public class CoverView extends View {
         invalidate();
     }
 
+    public int getMotionType() {
+        return motionType;
+    }
+
     public void playMotion() {
         cancelAnimation();
         if (motionType == 0) {

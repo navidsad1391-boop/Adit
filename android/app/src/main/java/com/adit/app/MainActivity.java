@@ -46,12 +46,18 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final int REQUEST_IMAGE = 1001;
     private static final int REQUEST_AUDIO = 1002;
+    private static final int REQUEST_VIDEO_EDITOR = 1003;
+    private static final int REQUEST_STT = 1004;
+    private static final int REQUEST_WORD_EDITOR = 1005;
 
     private final List<CoverTemplate> templates = CoverTemplate.all();
     private String categoryFilter = "all";
     private CoverTemplate selectedTemplate;
     private Bitmap selectedImage;
     private List<CaptionEngine.Word> currentWords = new ArrayList<>();
+    private CaptionStyle selectedCaptionStyle = CaptionStyle.defaultStyle();
+    private File lastCoverFile;
+    private File lastMotionFile;
 
     private ScrollView rootScroll;
     private LinearLayout galleryContainer;
@@ -66,6 +72,10 @@ public class MainActivity extends Activity {
     private SeekBar saturationSeek;
     private SeekBar warmthSeek;
     private SpeechRecognizer speechRecognizer;
+    private Spinner captionStyleSpinner;
+    private EditText captionTextColor;
+    private EditText captionHighlightColor;
+    private Spinner captionExportMode;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -111,6 +121,19 @@ public class MainActivity extends Activity {
 
         buildEditor(content);
         buildCaptionSection(content);
+        buildToolsSection(content);
+    }
+
+    private void buildToolsSection(LinearLayout content) {
+        LinearLayout section = new LinearLayout(this);
+        section.setOrientation(LinearLayout.VERTICAL);
+        section.setPadding(0, dp(28), 0, dp(12));
+        content.addView(section, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        section.addView(text("ابزارهای کامل تولید محتوا", 24, Color.WHITE, true));
+        section.addView(button("استودیوی ویدیو، برش و خروجی", v -> openVideoEditor()));
+        section.addView(button("رونویسی واقعی ویدیو با تایمینگ کلمه‌ای", v -> openStt()));
+        section.addView(button("AI Studio و Publish Kit", v -> openAiStudio()));
     }
 
     private void addFilterButton(LinearLayout parent, String label, String value) {
@@ -239,6 +262,9 @@ public class MainActivity extends Activity {
         saturationSeek = addAdjustment("اشباع رنگ", 0, 200, 100);
         warmthSeek = addAdjustment("گرمی رنگ", -50, 50, 0);
         editorSection.addView(button("ذخیره کاور به صورت PNG", v -> saveCover()));
+        editorSection.addView(button("اشتراک‌گذاری کاور", v -> shareCover()));
+        editorSection.addView(button("ساخت ویدیو موشن از کاور", v -> createMotionFromCover()));
+        editorSection.addView(button("اشتراک ویدیو موشن", v -> shareMotion()));
     }
 
     private SeekBar addAdjustment(String label, int min, int max, int initial) {
@@ -292,12 +318,53 @@ public class MainActivity extends Activity {
         captionInput.setMinLines(3);
         captionInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         section.addView(captionInput);
+        section.addView(text("استایل کپشن (۴۱ قالب)", 16, Color.LTGRAY, false));
+        captionStyleSpinner = new Spinner(this);
+        List<String> styleNames = new ArrayList<>();
+        for (CaptionStyle style : CaptionStyle.all()) {
+            styleNames.add(style.nameFa + " · " + style.nameEn
+                    + (style.pro ? " · PRO" : "") + (style.isNew ? " · NEW" : ""));
+        }
+        ArrayAdapter<String> styleAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, styleNames);
+        styleAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        captionStyleSpinner.setAdapter(styleAdapter);
+        captionStyleSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                selectedCaptionStyle = CaptionStyle.all().get(position).copy();
+                if (captionTextColor != null) {
+                    captionTextColor.setText(selectedCaptionStyle.textColor);
+                    captionHighlightColor.setText(selectedCaptionStyle.highlightColor);
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+        section.addView(captionStyleSpinner);
+        captionTextColor = editText("رنگ متن به صورت RRGGBB", selectedCaptionStyle.textColor);
+        captionHighlightColor = editText("رنگ هایلایت به صورت RRGGBB",
+                selectedCaptionStyle.highlightColor);
+        section.addView(captionTextColor);
+        section.addView(captionHighlightColor);
         section.addView(button("ساخت کپشن کلمه‌به‌کلمه", v -> generateCaptions()));
+        section.addView(button("ویرایش متن و تایمینگ هر کلمه", v -> openWordEditor()));
         section.addView(button("شروع گفتار و ساخت کپشن", v -> startVoice()));
+        section.addView(button("رونویسی واقعی فایل با Vosk", v -> openStt()));
 
         captionPreview = text("پیش‌نمایش کپشن ظاهر می‌شود", 18, Color.rgb(255, 212, 0), true);
         captionPreview.setMinLines(2);
         section.addView(captionPreview);
+        section.addView(text("حالت خروجی", 15, Color.LTGRAY, false));
+        captionExportMode = new Spinner(this);
+        ArrayAdapter<String> exportAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item,
+                new String[]{"کلمه‌به‌کلمه", "خط‌به‌خط"});
+        exportAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        captionExportMode.setAdapter(exportAdapter);
+        section.addView(captionExportMode);
 
         LinearLayout exports = new LinearLayout(this);
         exports.setOrientation(LinearLayout.HORIZONTAL);
@@ -309,7 +376,7 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
         section.addView(exports, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        section.addView(text("تایمینگ فعلی تخمینی است؛ برای دقت واقعی از word timestamps استفاده کنید.",
+        section.addView(text("متن دستی زمان‌بندی تخمینی دارد؛ برای تایمینگ واقعی از رونویسی Vosk استفاده کنید.",
                 13, Color.GRAY, false));
     }
 
@@ -339,19 +406,22 @@ public class MainActivity extends Activity {
                 return;
             }
         }
+        syncCaptionStyle();
+        boolean wordLevel = captionExportMode == null
+                || captionExportMode.getSelectedItemPosition() == 0;
         String content;
         String extension;
         String mime;
         if ("srt".equals(format)) {
-            content = CaptionEngine.toSrt(currentWords);
+            content = CaptionEngine.toSrt(currentWords, selectedCaptionStyle, wordLevel);
             extension = "srt";
             mime = "application/x-subrip";
         } else if ("vtt".equals(format)) {
-            content = CaptionEngine.toVtt(currentWords);
+            content = CaptionEngine.toVtt(currentWords, selectedCaptionStyle, wordLevel);
             extension = "vtt";
             mime = "text/vtt";
         } else {
-            content = CaptionEngine.toAss(currentWords);
+            content = CaptionEngine.toAss(currentWords, selectedCaptionStyle);
             extension = "ass";
             mime = "text/x-ass";
         }
@@ -364,6 +434,58 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void syncCaptionStyle() {
+        if (selectedCaptionStyle == null) {
+            selectedCaptionStyle = CaptionStyle.defaultStyle();
+        }
+        if (captionTextColor != null) {
+            selectedCaptionStyle.textColor = validColor(captionTextColor.getText().toString(),
+                    selectedCaptionStyle.textColor);
+            selectedCaptionStyle.highlightColor = validColor(
+                    captionHighlightColor.getText().toString(), selectedCaptionStyle.highlightColor);
+        }
+    }
+
+    private static String validColor(String value, String fallback) {
+        String color = value == null ? "" : value.replace("#", "").trim().toUpperCase(Locale.US);
+        return color.matches("[0-9A-F]{6}") ? color : fallback;
+    }
+
+    private void openWordEditor() {
+        if (currentWords.isEmpty()) {
+            generateCaptions();
+        }
+        if (currentWords.isEmpty()) {
+            return;
+        }
+        Intent intent = new Intent(this, WordEditorActivity.class);
+        intent.putExtra("words", new ArrayList<>(currentWords));
+        startActivityForResult(intent, REQUEST_WORD_EDITOR);
+    }
+
+    private void openStt() {
+        startActivityForResult(new Intent(this, SttActivity.class), REQUEST_STT);
+    }
+
+    private void openVideoEditor() {
+        syncCaptionStyle();
+        Intent intent = new Intent(this, VideoEditorActivity.class);
+        intent.putExtra("captionText", captionInput.getText().toString());
+        intent.putExtra("styleKey", selectedCaptionStyle.key);
+        intent.putExtra("words", new ArrayList<>(currentWords));
+        intent.putExtra("width", selectedTemplate != null
+                && CoverTemplate.YOUTUBE.equals(selectedTemplate.category) ? 1280 : 1080);
+        intent.putExtra("height", selectedTemplate != null
+                && CoverTemplate.YOUTUBE.equals(selectedTemplate.category) ? 720 : 1920);
+        startActivityForResult(intent, REQUEST_VIDEO_EDITOR);
+    }
+
+    private void openAiStudio() {
+        Intent intent = new Intent(this, AiStudioActivity.class);
+        intent.putExtra("captionText", captionInput.getText().toString());
+        startActivity(intent);
+    }
+
     private void openImagePicker() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.setType("image/*");
@@ -374,8 +496,29 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQUEST_IMAGE || resultCode != RESULT_OK || data == null
-                || data.getData() == null) {
+        if (resultCode != RESULT_OK || data == null) {
+            return;
+        }
+        if (requestCode == REQUEST_WORD_EDITOR || requestCode == REQUEST_STT) {
+            Object extra = data.getSerializableExtra("words");
+            if (extra instanceof ArrayList) {
+                @SuppressWarnings("unchecked")
+                ArrayList<CaptionEngine.Word> words = (ArrayList<CaptionEngine.Word>) extra;
+                currentWords = words;
+                StringBuilder value = new StringBuilder();
+                for (CaptionEngine.Word word : words) {
+                    if (value.length() > 0) {
+                        value.append(' ');
+                    }
+                    value.append(word.text);
+                }
+                captionInput.setText(value.toString());
+                captionPreview.setText(value + "\n\n" + words.size()
+                        + " کلمه با تایمینگ قابل ویرایش");
+            }
+            return;
+        }
+        if (requestCode != REQUEST_IMAGE || data.getData() == null) {
             return;
         }
         try {
@@ -429,11 +572,83 @@ public class MainActivity extends Activity {
         Bitmap bitmap = editorPreview.exportBitmap(width, height);
         String name = "adit_cover_" + System.currentTimeMillis() + ".png";
         try {
+            File directory = new File(getCacheDir(), "covers");
+            if (!directory.exists() && !directory.mkdirs()) {
+                throw new IOException("Could not create cover directory");
+            }
+            lastCoverFile = new File(directory, name);
+            try (FileOutputStream output = new FileOutputStream(lastCoverFile)) {
+                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+                    throw new IOException("Could not write cover");
+                }
+            }
             String path = writeBitmap(bitmap, name);
             Toast.makeText(this, "کاور ذخیره شد: " + path, Toast.LENGTH_LONG).show();
         } catch (IOException error) {
-            Toast.makeText(this, "خطا در ذخیره کاور", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "خطا در ذخیره کاور: " + error.getMessage(), Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void shareCover() {
+        if (lastCoverFile == null) {
+            Toast.makeText(this, "اول کاور را ذخیره کنید", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        AppFiles.share(this, lastCoverFile, "image/png");
+    }
+
+    private void createMotionFromCover() {
+        if (lastCoverFile == null) {
+            Toast.makeText(this, "اول کاور را ذخیره کنید", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        boolean youtube = selectedTemplate != null
+                && CoverTemplate.YOUTUBE.equals(selectedTemplate.category);
+        int width = youtube ? 1280 : 1080;
+        int height = youtube ? 720 : 1920;
+        File directory = getExternalFilesDir(Environment.DIRECTORY_MOVIES);
+        if (directory == null) {
+            directory = getCacheDir();
+        }
+        directory = new File(directory, "Adit");
+        if (!directory.exists() && !directory.mkdirs()) {
+            Toast.makeText(this, "فضای خروجی در دسترس نیست", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        File output = new File(directory, "adit_motion_" + System.currentTimeMillis() + ".mp4");
+        Toast.makeText(this, "در حال ساخت ویدیو موشن…", Toast.LENGTH_SHORT).show();
+        FFmpegEngine.createMotionVideo(lastCoverFile.getAbsolutePath(), output.getAbsolutePath(),
+                width, height, editorPreview.getMotionType(), new FFmpegEngine.Callback() {
+                    @Override
+                    public void onSuccess(File file) {
+                        runOnUiThread(() -> {
+                            lastMotionFile = file;
+                            try {
+                                String path = AppFiles.saveToMediaStore(MainActivity.this, file,
+                                        "video/mp4");
+                                Toast.makeText(MainActivity.this, "موشن ذخیره شد: " + path,
+                                        Toast.LENGTH_LONG).show();
+                            } catch (IOException error) {
+                                Toast.makeText(MainActivity.this, "موشن ساخته شد اما ذخیره نشد",
+                                        Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                                "خطای موشن: " + message, Toast.LENGTH_LONG).show());
+                    }
+                });
+    }
+
+    private void shareMotion() {
+        if (lastMotionFile == null) {
+            Toast.makeText(this, "اول ویدیو موشن را بسازید", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        AppFiles.share(this, lastMotionFile, "video/mp4");
     }
 
     private String writeBitmap(Bitmap bitmap, String name) throws IOException {

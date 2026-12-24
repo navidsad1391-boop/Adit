@@ -29,5 +29,7 @@ android {
 dependencies {
     implementation 'dev.ffmpegkit-maintained:ffmpeg-kit-full:8.1.7'
     implementation 'androidx.core:core:1.13.1'
+    implementation 'net.java.dev.jna:jna:5.18.1@aar'
+    implementation 'com.alphacephei:vosk-android:0.3.75@aar'
     testImplementation 'junit:junit:4.13.2'
 }
