@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "adit"
+version = "0.2.0"
+description = "A tiny Sorelo-inspired subtitle styling & generation toolkit (SRT / WebVTT / ASS)."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+keywords = ["subtitles", "captions", "srt", "vtt", "ass", "karaoke", "sorelo"]
+
+[project.scripts]
+adit = "adit.cli:main"
+
+[tool.setuptools]
+packages = ["adit"]

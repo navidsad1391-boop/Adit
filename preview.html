@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adit — Caption Style Gallery</title>
+<style>
+:root{--page:#0d0d10;--card:#17171c;--txt:#f2f2f5;--mut:#9a9aa5;--font-scale:1}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--page);color:var(--txt);font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;padding:24px}
+header, .toolbar, .grid{max-width:1100px;margin-left:auto;margin-right:auto}
+header{margin-bottom:16px}h1{font-size:27px;margin-bottom:7px}.sub{color:var(--mut);font-size:14px;line-height:1.8}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0}
+button,.tab{background:#1e1e24;border:1px solid #34343e;color:var(--txt);padding:8px 14px;border-radius:999px;cursor:pointer;font-size:14px}
+button:hover,.tab:hover{border-color:#777784}.tab.on{background:#fff;color:#111;border-color:#fff}
+.size{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px}.size input{accent-color:#fff;width:130px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid #26262e;border-radius:16px;padding:14px;min-width:0}
+.stage{position:relative;background:#000;border-radius:12px;min-height:126px;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px 14px;overflow:hidden}
+.stage.has-emoji-above{padding-top:42px}
+.caption{position:relative;z-index:2;max-width:100%;font-size:calc(26px * var(--font-scale));line-height:1.45;font-weight:800}
+.line{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 7px}.line.first{margin-bottom:5px}.line.rest{display:flex;justify-content:center;flex-wrap:wrap;gap:0 7px}
+.stack-line{display:block}.word{position:relative;display:inline-block;color:var(--tc);font-weight:800;white-space:nowrap;
+  text-shadow:var(--sh) var(--sh) 0 var(--sc);-webkit-text-stroke:var(--ow) var(--ol);paint-order:stroke fill;
+  transform:rotate(var(--rotation));transition:color .12s,transform .16s,filter .2s,opacity .2s,background .12s;opacity:0}
+.word.seen{opacity:1}.word.future{opacity:0}.word.active{opacity:1;color:var(--hl);transform:rotate(0deg)}
+.stage[data-entrance="none"] .word,.stage[data-entrance="fade"] .word,.stage[data-entrance="blur"] .word,.stage[data-entrance="wave"] .word{opacity:1}
+.stage[data-entrance="fade"] .word{opacity:.62}.stage[data-entrance="fade"] .word.active{opacity:1}
+.stage[data-entrance="blur"] .word{filter:blur(5px)}.stage[data-entrance="blur"] .word.seen,.stage[data-entrance="blur"] .word.active{filter:blur(0)}
+.stage[data-entrance="rise"] .word.future{transform:translateY(18px) rotate(var(--rotation))}
+.stage[data-entrance="pop"] .word.active,.stage[data-entrance="wave"] .word.active{transform:rotate(0deg) scale(1.28)}
+.stage[data-effect="scale"] .word.active{transform:rotate(0deg) scale(1.38)}
+.stage[data-effect="glow"] .word.active,.stage[data-glow="1"] .word.active{text-shadow:0 0 7px var(--hl),0 0 22px var(--hl),var(--sh) var(--sh) 0 var(--sc)}
+.stage[data-effect="underline"] .word.active{text-decoration:underline;text-decoration-color:var(--hl);text-decoration-thickness:4px;text-underline-offset:5px}
+.stage[data-effect="bracket"] .word.active .word-text::before{content:'[';color:var(--hl)}.stage[data-effect="bracket"] .word.active .word-text::after{content:']';color:var(--hl)}
+.stage[data-effect="box"] .word.active,.stage[data-effect="pill"] .word.active{background:var(--hl);color:#111;-webkit-text-stroke:0;padding:2px 9px;border-radius:5px;box-shadow:0 0 16px var(--hl)}
+.stage[data-effect="pill"] .word.active{border-radius:999px;padding:2px 15px}
+.stage.layout-pill .caption,.stage.layout-box .caption,.stage.layout-bubble .caption{background:var(--bg);padding:8px 15px;border-radius:12px;border:var(--pill-border)}
+.stage.layout-box .caption{border-radius:4px}.stage.layout-bubble .caption{border-radius:18px;position:relative}
+.stage.layout-bubble .caption::after{content:'';position:absolute;bottom:-10px;right:28px;border-width:10px 10px 0 0;border-style:solid;border-color:var(--bg) transparent transparent transparent}
+.stage.layout-stacked .caption{display:flex;flex-direction:column;gap:2px}.stage[data-mode="single"] .caption{font-size:calc(38px * var(--font-scale))}
+.stage[data-mode="single"] .word:not(.active){display:none}
+.stage[data-entrance="typewriter"] .word.future{display:none}.cursor{display:inline-block;color:var(--hl);font-weight:800;animation:blink 1s steps(1) infinite;margin-inline-start:3px}
+.sticker{display:none;position:absolute;z-index:3;font-size:calc(30px * var(--font-scale));line-height:1;filter:drop-shadow(0 3px 3px #0008)}
+.stage[data-emoji-pos="above"] .sticker{display:block;top:-37px;left:50%;transform:translateX(-50%) scale(.5);opacity:0;transition:opacity .15s,transform .18s}
+.stage[data-emoji-pos="above"] .word.active .sticker{opacity:1;transform:translateX(-50%) scale(1.15)}
+.stage[data-emoji-pos="before"] .word.active .sticker,.stage[data-emoji-pos="after"] .word.active .sticker{display:inline-block;position:static;transform:none;opacity:1;margin:0 4px}
+.stage[data-emoji-pos="after"] .word{display:inline-flex;align-items:center}.stage[data-emoji-pos="after"] .sticker{order:2}.stage[data-emoji-pos="after"] .word-text{order:1}
+.waveform{position:absolute;z-index:1;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:end;gap:4px;height:42px;opacity:.65}
+.waveform i{display:block;width:5px;height:var(--h);background:var(--hl);border-radius:3px;animation:wavePulse 1s ease-in-out infinite;animation-delay:var(--delay)}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}.name{font-weight:700;font-size:15px}.name .fa{color:var(--mut);font-weight:500;font-size:13px}.badges{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.badge{font-size:11px;padding:3px 8px;border-radius:999px;font-weight:700;white-space:nowrap}.badge.pro{background:linear-gradient(90deg,#b06bff,#ff5fa2);color:#fff}.badge.new{background:#2c2c34;color:#ffd400}.badge.rank{background:#ffd400;color:#111}.badge.rtl{background:#0a3a2a;color:#39ff6a}
+.desc{color:var(--mut);font-size:13px;margin-top:7px;line-height:1.55;min-height:40px}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}@keyframes wavePulse{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1.35)}}
+@media(max-width:600px){body{padding:14px}.grid{grid-template-columns:1fr}.stage{min-height:116px}.name .fa{display:block}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Adit — گالری زنده استایل‌های زیرنویس</h1>
+  <p class="sub">41 استایل با انیمیشن کلمه‌به‌کلمه؛ پاپ، فوکوس، درخشش، استیکر، موج صدا، تایپ‌رایتر و چرخش. متن نمونه‌ی همه‌ی کارت‌ها: «همین الان این»</p>
+</header>
+<div class="toolbar">
+  <button id="play" type="button">⏸ توقف</button>
+  <button id="replay" type="button">↻ از اول</button>
+  <label class="size">اندازه متن <input id="size" type="range" min="70" max="140" value="100"></label>
+</div>
+<div class="tabs" role="tablist">
+  <button class="tab on" data-filter="all" type="button">همه</button>
+  <button class="tab" data-filter="trend" type="button">🔥 ترند</button>
+  <button class="tab" data-filter="new" type="button">جدید</button>
+  <button class="tab" data-filter="pro" type="button">PRO</button>
+  <button class="tab" data-filter="rtl" type="button">فارسی / عربی</button>
+</div>
+<main class="grid">
+    <article class="card" data-trend="1"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-pill ent-pop act-color"
+           data-entrance="pop" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FFD400;
+                  --bg:rgba(58, 42, 26, 0.749);--ol:#000000;
+                  --sc:#000000;--ow:1px;--sh:0px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Frost Capsule <span class="fa">کپسول شیشه‌ای</span></div>
+        <div class="badges"><span class="badge rank">#1</span><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">Frosted-glass capsule behind the line; the spoken word pops in gold.</div>
+    </article>
+    <article class="card" data-trend="1"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-line ent-rise act-scale"
+           data-entrance="rise" data-effect="scale"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FFD400;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:2px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Wild Type Flow <span class="fa">تایپ روان</span></div>
+        <div class="badges"><span class="badge rank">#2</span><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">Flowing kinetic typography; words stream in with a smooth rise.</div>
+    </article>
+    <article class="card" data-trend="1"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-line ent-pop act-color"
+           data-entrance="pop" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FFD400;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Bold Highlight <span class="fa">هایلایت پررنگ</span></div>
+        <div class="badges"><span class="badge rank">#3</span></div>
+      </div>
+      <div class="desc">White bold text; the spoken word pops in yellow. The classic viral look.</div>
+    </article>
+    <article class="card" data-trend="1"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-pill ent-fade act-color"
+           data-entrance="fade" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#7FE7FF;
+                  --bg:rgba(10, 42, 58, 0.624);--ol:#000000;
+                  --sc:#000000;--ow:1px;--sh:0px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Glass Style <span class="fa">استایل شیشه‌ای</span></div>
+        <div class="badges"><span class="badge rank">#4</span></div>
+      </div>
+      <div class="desc">Frosted translucent box behind soft cyan-highlighted words.</div>
+    </article>
+    <article class="card" data-trend="1"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-line ent-fade act-color"
+           data-entrance="fade" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FF7AB8;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:1px;--sh:0px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Writer Line <span class="fa">خط نویسنده</span></div>
+        <div class="badges"><span class="badge rank">#5</span></div>
+      </div>
+      <div class="desc">Clean editorial look; the active word turns pink.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-bubble ent-pop act-color"
+           data-entrance="pop" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#1A1A1A;--hl:#4DA6FF;
+                  --bg:rgba(255, 255, 255, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:0px;--sh:2px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Chat <span class="fa">چت</span></div>
+        <div class="badges"><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">Chat-style bubbles; each line lands like a message.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-bubble ent-pop act-emoji"
+           data-entrance="pop" data-effect="emoji"
+           data-mode="each" data-emoji-pos="before"
+           data-glow="0"
+           style="--tc:#1A1A1A;--hl:#FF6B00;
+                  --bg:rgba(255, 255, 255, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:0px;--sh:2px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="sticker" aria-hidden="true">🔥</span><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="sticker" aria-hidden="true">🔥</span><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="sticker" aria-hidden="true">🔥</span><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Chat Bubble <span class="fa">حباب چت</span></div>
+        <div class="badges"><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">A white speech bubble with the line and a 🔥 inside — like a message.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="1" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-line ent-pop act-emoji has-emoji-above"
+           data-entrance="pop" data-effect="emoji"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="1"
+           style="--tc:#FFFFFF;--hl:#00E5FF;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:2px;
+                  --pill-border:;--glow:1"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="sticker" aria-hidden="true">🔥</span><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="sticker" aria-hidden="true">🔥</span><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="sticker" aria-hidden="true">🔥</span><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Cyan Fire <span class="fa">فیروزه‌ای آتشین</span></div>
+        <div class="badges"><span class="badge pro">PRO</span><span class="badge new">جدید</span></div>
+      </div>
+      <div class="desc">The spoken word in cyan with a 🔥 drop above it.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-line ent-pop act-glow"
+           data-entrance="pop" data-effect="glow"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="1"
+           style="--tc:#FFFFFF;--hl:#00E5FF;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:3px;
+                  --pill-border:;--glow:1"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Cyan Glow <span class="fa">درخشش فیروزه‌ای</span></div>
+        <div class="badges"></div>
+      </div>
+      <div class="desc">The spoken word glows cyan.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-pill ent-fade act-color"
+           data-entrance="fade" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FFD400;
+                  --bg:rgba(17, 17, 17, 0.875);--ol:#000000;
+                  --sc:#000000;--ow:1px;--sh:0px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Dark Pill <span class="fa">کپسول تیره</span></div>
+        <div class="badges"></div>
+      </div>
+      <div class="desc">A dark capsule behind white bold text.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-line ent-pop act-emoji"
+           data-entrance="pop" data-effect="emoji"
+           data-mode="each" data-emoji-pos="before"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FFD400;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="sticker" aria-hidden="true">✨</span><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="sticker" aria-hidden="true">✨</span><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="sticker" aria-hidden="true">✨</span><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Emoji Pop <span class="fa">ایموجی پاپ</span></div>
+        <div class="badges"></div>
+      </div>
+      <div class="desc">Drops a ✨ sticker next to the word being spoken.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-line ent-blur act-color"
+           data-entrance="blur" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FFFFFF;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Focus <span class="fa">فوکوس</span></div>
+        <div class="badges"></div>
+      </div>
+      <div class="desc">The whole line sits soft and out of focus; each word pulls sharp as it is spoken.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="1" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-two_line ent-pop act-pill"
+           data-entrance="pop" data-effect="pill"
+           data-mode="first" data-emoji-pos="above"
+           data-glow="1"
+           style="--tc:#FFFFFF;--hl:#4DA6FF;
+                  --bg:rgba(10, 26, 58, 0.875);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:2px;
+                  --pill-border:;--glow:1"
+           dir="rtl"><div class="caption"><div class="line first"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span></div><div class="line rest"><span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Glow Pill Top <span class="fa">کپسول درخشان بالا</span></div>
+        <div class="badges"><span class="badge pro">PRO</span><span class="badge new">جدید</span></div>
+      </div>
+      <div class="desc">Two lines: the first word glows in a blue pill on top, the rest below.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-pill ent-pop act-color"
+           data-entrance="pop" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFD98A;--hl:#FFB300;
+                  --bg:rgba(42, 26, 10, 0.812);--ol:#000000;
+                  --sc:#000000;--ow:1px;--sh:0px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Gold Capsule <span class="fa">کپسول طلایی</span></div>
+        <div class="badges"><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">Brown-gold capsule with gold text — premium and warm.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-line ent-fade act-color"
+           data-entrance="fade" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#C0C0C0;--hl:#FFFFFF;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:1px;--sh:0px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Gray Gradient <span class="fa">گرادیان خاکستری</span></div>
+        <div class="badges"><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">Soft gray gradient text — quiet and premium.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-pill ent-pop act-box"
+           data-entrance="pop" data-effect="box"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#39FF6A;
+                  --bg:rgba(57, 255, 106, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:0px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Green Box Pill <span class="fa">باکس سبز در کپسول</span></div>
+        <div class="badges"></div>
+      </div>
+      <div class="desc">The spoken word sits in a green box inside a white pill.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-box ent-fade act-box"
+           data-entrance="fade" data-effect="box"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#1A1A1A;--hl:#FFD400;
+                  --bg:rgba(255, 212, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:0px;--sh:0px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Marker <span class="fa">ماژیک</span></div>
+        <div class="badges"></div>
+      </div>
+      <div class="desc">A hand-style highlighter stroke swipes across the spoken word.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="1" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-box ent-fade act-box"
+           data-entrance="fade" data-effect="box"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FF2D2D;
+                  --bg:rgba(255, 45, 45, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:0px;--sh:0px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Marker Box <span class="fa">هایلایت ماژیکی</span></div>
+        <div class="badges"><span class="badge new">جدید</span></div>
+      </div>
+      <div class="desc">A red highlighter box swipes behind the whole line.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-line ent-pop act-glow"
+           data-entrance="pop" data-effect="glow"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="1"
+           style="--tc:#FFFFFF;--hl:#39FF6A;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:4px;
+                  --pill-border:;--glow:1"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Neon Glow <span class="fa">درخشش نئونی</span></div>
+        <div class="badges"></div>
+      </div>
+      <div class="desc">Cyberpunk neon green with a heavy glow on the active word.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-line ent-pop act-glow"
+           data-entrance="pop" data-effect="glow"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="1"
+           style="--tc:#FFFFFF;--hl:#39FF6A;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:3px;
+                  --pill-border:;--glow:1"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Neon Green <span class="fa">سبز نئونی</span></div>
+        <div class="badges"><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">The spoken word burns with a green neon glow.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-pill ent-pop act-glow"
+           data-entrance="pop" data-effect="glow"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="1"
+           style="--tc:#FFFFFF;--hl:#B388FF;
+                  --bg:rgba(26, 10, 58, 0.749);--ol:#000000;
+                  --sc:#000000;--ow:3px;--sh:3px;
+                  --pill-border:;--glow:1"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Neon Ring <span class="fa">حلقه نئونی</span></div>
+        <div class="badges"><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">A purple-blue neon ring wraps the line.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-line ent-fade act-underline"
+           data-entrance="fade" data-effect="underline"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FF9500;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Orange Underline <span class="fa">زیرخط نارنجی</span></div>
+        <div class="badges"></div>
+      </div>
+      <div class="desc">An orange underline marks the spoken word.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-box ent-pop act-box"
+           data-entrance="pop" data-effect="box"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#1A1A1A;--hl:#FF6B00;
+                  --bg:rgba(255, 243, 224, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:0px;--sh:2px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Paper Collage <span class="fa">کلاژ کاغذی</span></div>
+        <div class="badges"></div>
+      </div>
+      <div class="desc">Torn-paper collage look; words stick on like cut-outs.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-line ent-none act-none"
+           data-entrance="none" data-effect="none"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FFD400;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Plain Bold <span class="fa">پررنگ ساده</span></div>
+        <div class="badges"></div>
+      </div>
+      <div class="desc">Just bold white text. No effects — pure and readable.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-line ent-pop act-bracket"
+           data-entrance="pop" data-effect="bracket"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FF3B30;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Red Brackets <span class="fa">براکت قرمز</span></div>
+        <div class="badges"><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">The spoken word is framed in red brackets [word].</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-two_line ent-pop act-color"
+           data-entrance="pop" data-effect="color"
+           data-mode="first" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FF3B30;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line first"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span></div><div class="line rest"><span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Red First Word <span class="fa">کلمه اول قرمز</span></div>
+        <div class="badges"><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">Two lines: the first word in bold red, the rest in white below.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-line ent-fade act-underline"
+           data-entrance="fade" data-effect="underline"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FF3B30;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Red Underline <span class="fa">زیرخط قرمز</span></div>
+        <div class="badges"></div>
+      </div>
+      <div class="desc">A red underline sweeps under the spoken word.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="1">
+      <div class="stage layout-line ent-pop act-color"
+           data-entrance="pop" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FFD400;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">RTL Classic <span class="fa">کلاسیک راست‌چین</span></div>
+        <div class="badges"><span class="badge rtl">RTL</span></div>
+      </div>
+      <div class="desc">Persian/Arabic right-to-left captions with joined letters and a yellow pop.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="1">
+      <div class="stage layout-line ent-pop act-glow"
+           data-entrance="pop" data-effect="glow"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="1"
+           style="--tc:#FFFFFF;--hl:#00E5FF;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:3px;
+                  --pill-border:;--glow:1"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">RTL Glow <span class="fa">درخشش راست‌چین</span></div>
+        <div class="badges"><span class="badge rtl">RTL</span></div>
+      </div>
+      <div class="desc">Right-to-left captions with a glowing active word.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="1">
+      <div class="stage layout-box ent-fade act-box"
+           data-entrance="fade" data-effect="box"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#1A1A1A;--hl:#FFD400;
+                  --bg:rgba(255, 212, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:0px;--sh:0px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">RTL Marker <span class="fa">ماژیک راست‌چین</span></div>
+        <div class="badges"><span class="badge rtl">RTL</span></div>
+      </div>
+      <div class="desc">Right-to-left captions with a highlighter box behind the spoken word.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-box ent-pop act-box"
+           data-entrance="pop" data-effect="box"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#1A1A1A;--hl:#FF3B30;
+                  --bg:rgba(255, 248, 225, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:0px;--sh:2px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:-5deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:-5deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:-5deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Scrapbook <span class="fa">اسکرپ‌بوک</span></div>
+        <div class="badges"><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">Handmade scrapbook feel with tilted, taped words.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-line ent-pop act-scale"
+           data-entrance="pop" data-effect="scale"
+           data-mode="single" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFD400;--hl:#FFD400;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:3px;--sh:2px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Single Word <span class="fa">تک‌کلمه</span></div>
+        <div class="badges"></div>
+      </div>
+      <div class="desc">One giant word at a time — maximum punch.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-line ent-rise act-scale"
+           data-entrance="rise" data-effect="scale"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#B388FF;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:2px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:18deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:18deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:18deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Sorelo Orbit <span class="fa">مدار سورلو</span></div>
+        <div class="badges"><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">Words orbit in with a gentle rotation.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-box ent-pop act-box"
+           data-entrance="pop" data-effect="box"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FF2D2D;
+                  --bg:rgba(255, 45, 45, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:0px;--sh:0px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:4deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:4deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:4deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Split Boxes <span class="fa">باکس‌های جدا</span></div>
+        <div class="badges"><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">A red box behind the first word, a white box behind the rest — slightly tilted.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-stacked ent-rise act-color"
+           data-entrance="rise" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FFD400;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="stack-line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span></div><div class="stack-line"><span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span></div><div class="stack-line"><span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Stacked <span class="fa">چیده عمودی</span></div>
+        <div class="badges"><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">Words stack vertically, one per line; the spoken word turns yellow.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-line ent-pop act-emoji has-emoji-above"
+           data-entrance="pop" data-effect="emoji"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#39FF6A;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="sticker" aria-hidden="true">🔥</span><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="sticker" aria-hidden="true">🔥</span><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="sticker" aria-hidden="true">🔥</span><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Sticker Pop <span class="fa">استیکر پاپ</span></div>
+        <div class="badges"><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">A 🔥 sticker drops onto the spoken word, which flashes green.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-line ent-typewriter act-color"
+           data-entrance="typewriter" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FFD400;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div><span class="cursor" aria-hidden="true">|</span></div></div>
+      <div class="meta">
+        <div class="name">Typewriter <span class="fa">تایپ‌رایتر</span></div>
+        <div class="badges"></div>
+      </div>
+      <div class="desc">Words type in with a blinking cursor after the active word.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="1" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-line ent-wave act-color"
+           data-entrance="wave" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#39FF6A;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><span class="waveform" aria-hidden="true"><i style="--bar:0;--h:10px;--delay:0ms"></i><i style="--bar:1;--h:15px;--delay:-80ms"></i><i style="--bar:2;--h:20px;--delay:-160ms"></i><i style="--bar:3;--h:25px;--delay:-240ms"></i><i style="--bar:4;--h:30px;--delay:-320ms"></i><i style="--bar:5;--h:10px;--delay:-400ms"></i><i style="--bar:6;--h:15px;--delay:-480ms"></i><i style="--bar:7;--h:20px;--delay:-560ms"></i><i style="--bar:8;--h:25px;--delay:-640ms"></i><i style="--bar:9;--h:30px;--delay:-720ms"></i><i style="--bar:10;--h:10px;--delay:-800ms"></i><i style="--bar:11;--h:15px;--delay:-880ms"></i><i style="--bar:12;--h:20px;--delay:-960ms"></i><i style="--bar:13;--h:25px;--delay:-1040ms"></i><i style="--bar:14;--h:30px;--delay:-1120ms"></i><i style="--bar:15;--h:10px;--delay:-1200ms"></i><i style="--bar:16;--h:15px;--delay:-1280ms"></i></span><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Waveform <span class="fa">موج صدا</span></div>
+        <div class="badges"><span class="badge pro">PRO</span><span class="badge new">جدید</span></div>
+      </div>
+      <div class="desc">Green audio bars pulse behind the line as you speak.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="1"
+             data-rtl="0">
+      <div class="stage layout-pill ent-pop act-color"
+           data-entrance="pop" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FFD400;
+                  --bg:rgba(0, 0, 0, 0.000);--ol:#FFFFFF;
+                  --sc:#000000;--ow:3px;--sh:0px;
+                  --pill-border:2px solid #FFFFFF;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">White Pill <span class="fa">کپسول سفید</span></div>
+        <div class="badges"><span class="badge pro">PRO</span></div>
+      </div>
+      <div class="desc">A clean white pill outline wraps the line.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="1" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-line ent-pop act-color"
+           data-entrance="pop" data-effect="color"
+           data-mode="last" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FFD400;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Yellow Last <span class="fa">آخرین کلمه زرد</span></div>
+        <div class="badges"><span class="badge new">جدید</span></div>
+      </div>
+      <div class="desc">Only the final word lands in yellow — a clean punchline.</div>
+    </article>
+    <article class="card" data-trend="0"
+             data-new="0" data-pro="0"
+             data-rtl="0">
+      <div class="stage layout-line ent-pop act-color"
+           data-entrance="pop" data-effect="color"
+           data-mode="each" data-emoji-pos="above"
+           data-glow="0"
+           style="--tc:#FFFFFF;--hl:#FFD400;
+                  --bg:rgba(0, 0, 0, 1.000);--ol:#000000;
+                  --sc:#000000;--ow:2px;--sh:1px;
+                  --pill-border:;--glow:0"
+           dir="rtl"><div class="caption"><div class="line"><span class="word" data-index="0" style="--rotation:0deg"><span class="word-text">همین</span></span> <span class="word" data-index="1" style="--rotation:0deg"><span class="word-text">الان</span></span> <span class="word" data-index="2" style="--rotation:0deg"><span class="word-text">این</span></span></div></div></div>
+      <div class="meta">
+        <div class="name">Yellow Word <span class="fa">کلمه زرد</span></div>
+        <div class="badges"></div>
+      </div>
+      <div class="desc">The spoken word turns yellow; the rest stays white.</div>
+    </article></main>
+<script>
+(() => {
+  const stages = [...document.querySelectorAll('.stage')];
+  const tabs = [...document.querySelectorAll('.tab')];
+  let running = true;
+  let started = performance.now();
+  let pausedAt = 0;
+  const step = 650;
+  const hold = 750;
+
+  function update(now) {
+    const elapsed = now - started;
+    stages.forEach(stage => {
+      const words = [...stage.querySelectorAll('.word')];
+      if (!words.length) return;
+      const mode = stage.dataset.mode;
+      const entrance = stage.dataset.entrance;
+      const cycle = words.length * step + hold;
+      const t = ((elapsed % cycle) + cycle) % cycle;
+      const inHold = t >= words.length * step;
+      let current = inHold ? words.length - 1 : Math.floor(t / step);
+      let active = inHold ? -1 : current;
+      if (mode === 'first') active = 0;
+      if (mode === 'last') active = words.length - 1;
+      if (mode === 'single' && inHold) active = words.length - 1;
+      if (mode === 'none') active = -1;
+      const allVisible = ['fade', 'blur', 'wave', 'none'].includes(entrance) || ['first', 'last', 'none'].includes(mode);
+      words.forEach((word, i) => {
+        const isActive = i === active;
+        word.classList.toggle('active', isActive);
+        word.classList.toggle('seen', allVisible || (current >= 0 && i <= current));
+        word.classList.toggle('future', !allVisible && (current < 0 || i > current));
+      });
+    });
+  }
+
+  function frame(now) {
+    if (running) update(now);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  const play = document.getElementById('play');
+  play.addEventListener('click', () => {
+    const now = performance.now();
+    if (running) { running = false; pausedAt = now; play.textContent = '▶ ادامه'; }
+    else { started += now - pausedAt; running = true; play.textContent = '⏸ توقف'; }
+  });
+  document.getElementById('replay').addEventListener('click', () => { started = performance.now(); });
+  document.getElementById('size').addEventListener('input', event => {
+    document.documentElement.style.setProperty('--font-scale', event.target.value / 100);
+  });
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    tabs.forEach(item => item.classList.remove('on'));
+    tab.classList.add('on');
+    const filter = tab.dataset.filter;
+    document.querySelectorAll('.card').forEach(card => {
+      const show = filter === 'all' || card.dataset[filter] === '1';
+      card.style.display = show ? '' : 'none';
+    });
+  }));
+})();
+</script>
+</body>
+</html>

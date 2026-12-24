@@ -1,0 +1,23 @@
+[Script Info]
+Title: Adit captions
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+PlayResX: 384
+PlayResY: 216
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,28,&H006AFF39,&H00FFFFFF,&H00000000,&HFF000000,-1,0,0,0,100,100,0,0,1,2,4,2,20,20,20,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 1,0:00:00.00,0:00:00.50,Default,,0,0,0,,{\r\kf50\bord3\shad5\3c&H006AFF39&\4c&H006AFF39&\be1\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}welcome {\r\1c&H00FFFFFF&}back {\r\1c&H00FFFFFF&}to {\r\1c&H00FFFFFF&}the {\r\1c&H00FFFFFF&}channel {\r\1c&H00FFFFFF&}today {\r\1c&H00FFFFFF&}we {\r\1c&H00FFFFFF&}build
+Dialogue: 1,0:00:00.50,0:00:00.79,Default,,0,0,0,,{\r\1c&H00FFFFFF&}welcome {\r\kf29\bord3\shad5\3c&H006AFF39&\4c&H006AFF39&\be1\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}back {\r\1c&H00FFFFFF&}to {\r\1c&H00FFFFFF&}the {\r\1c&H00FFFFFF&}channel {\r\1c&H00FFFFFF&}today {\r\1c&H00FFFFFF&}we {\r\1c&H00FFFFFF&}build
+Dialogue: 1,0:00:00.79,0:00:00.94,Default,,0,0,0,,{\r\1c&H00FFFFFF&}welcome {\r\1c&H00FFFFFF&}back {\r\kf15\bord3\shad5\3c&H006AFF39&\4c&H006AFF39&\be1\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}to {\r\1c&H00FFFFFF&}the {\r\1c&H00FFFFFF&}channel {\r\1c&H00FFFFFF&}today {\r\1c&H00FFFFFF&}we {\r\1c&H00FFFFFF&}build
+Dialogue: 1,0:00:00.94,0:00:01.15,Default,,0,0,0,,{\r\1c&H00FFFFFF&}welcome {\r\1c&H00FFFFFF&}back {\r\1c&H00FFFFFF&}to {\r\kf21\bord3\shad5\3c&H006AFF39&\4c&H006AFF39&\be1\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}the {\r\1c&H00FFFFFF&}channel {\r\1c&H00FFFFFF&}today {\r\1c&H00FFFFFF&}we {\r\1c&H00FFFFFF&}build
+Dialogue: 1,0:00:01.15,0:00:01.65,Default,,0,0,0,,{\r\1c&H00FFFFFF&}welcome {\r\1c&H00FFFFFF&}back {\r\1c&H00FFFFFF&}to {\r\1c&H00FFFFFF&}the {\r\kf50\bord3\shad5\3c&H006AFF39&\4c&H006AFF39&\be1\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}channel {\r\1c&H00FFFFFF&}today {\r\1c&H00FFFFFF&}we {\r\1c&H00FFFFFF&}build
+Dialogue: 1,0:00:01.65,0:00:02.01,Default,,0,0,0,,{\r\1c&H00FFFFFF&}welcome {\r\1c&H00FFFFFF&}back {\r\1c&H00FFFFFF&}to {\r\1c&H00FFFFFF&}the {\r\1c&H00FFFFFF&}channel {\r\kf36\bord3\shad5\3c&H006AFF39&\4c&H006AFF39&\be1\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}today {\r\1c&H00FFFFFF&}we {\r\1c&H00FFFFFF&}build
+Dialogue: 1,0:00:02.01,0:00:02.16,Default,,0,0,0,,{\r\1c&H00FFFFFF&}welcome {\r\1c&H00FFFFFF&}back {\r\1c&H00FFFFFF&}to {\r\1c&H00FFFFFF&}the {\r\1c&H00FFFFFF&}channel {\r\1c&H00FFFFFF&}today {\r\kf15\bord3\shad5\3c&H006AFF39&\4c&H006AFF39&\be1\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}we {\r\1c&H00FFFFFF&}build
+Dialogue: 1,0:00:02.16,0:00:02.51,Default,,0,0,0,,{\r\1c&H00FFFFFF&}welcome {\r\1c&H00FFFFFF&}back {\r\1c&H00FFFFFF&}to {\r\1c&H00FFFFFF&}the {\r\1c&H00FFFFFF&}channel {\r\1c&H00FFFFFF&}today {\r\1c&H00FFFFFF&}we {\r\kf36\bord3\shad5\3c&H006AFF39&\4c&H006AFF39&\be1\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}build
+Dialogue: 1,0:00:02.51,0:00:03.09,Default,,0,0,0,,{\r\kf57\bord3\shad5\3c&H006AFF39&\4c&H006AFF39&\be1\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}captions

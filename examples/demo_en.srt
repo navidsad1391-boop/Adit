@@ -1,0 +1,35 @@
+1
+00:00:00,000 --> 00:00:00,500
+<font color="#FFD400"><b>welcome</b></font>
+
+2
+00:00:00,500 --> 00:00:00,786
+<font color="#FFD400"><b>back</b></font>
+
+3
+00:00:00,786 --> 00:00:00,936
+<font color="#FFD400"><b>to</b></font>
+
+4
+00:00:00,936 --> 00:00:01,150
+<font color="#FFD400"><b>the</b></font>
+
+5
+00:00:01,150 --> 00:00:01,650
+<font color="#FFD400"><b>channel</b></font>
+
+6
+00:00:01,650 --> 00:00:02,007
+<font color="#FFD400"><b>today</b></font>
+
+7
+00:00:02,007 --> 00:00:02,157
+<font color="#FFD400"><b>we</b></font>
+
+8
+00:00:02,157 --> 00:00:02,514
+<font color="#FFD400"><b>build</b></font>
+
+9
+00:00:02,514 --> 00:00:03,086
+<font color="#FFD400"><b>captions</b></font>

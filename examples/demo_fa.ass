@@ -1,0 +1,22 @@
+[Script Info]
+Title: Adit captions
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+PlayResX: 384
+PlayResY: 216
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,28,&H0000D4FF,&H00FFFFFF,&H00000000,&HFF000000,-1,0,0,0,100,100,0,0,1,2,1,3,20,20,20,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 1,0:00:00.00,0:00:00.29,Default,,0,0,0,,{\r\kf29\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}سلام {\r\1c&H00FFFFFF&}دنیا {\r\1c&H00FFFFFF&}این {\r\1c&H00FFFFFF&}یک {\r\1c&H00FFFFFF&}نمونه {\r\1c&H00FFFFFF&}زیرنویس {\r\1c&H00FFFFFF&}فارسی {\r\1c&H00FFFFFF&}است
+Dialogue: 1,0:00:00.29,0:00:00.57,Default,,0,0,0,,{\r\1c&H00FFFFFF&}سلام {\r\kf29\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}دنیا {\r\1c&H00FFFFFF&}این {\r\1c&H00FFFFFF&}یک {\r\1c&H00FFFFFF&}نمونه {\r\1c&H00FFFFFF&}زیرنویس {\r\1c&H00FFFFFF&}فارسی {\r\1c&H00FFFFFF&}است
+Dialogue: 1,0:00:00.57,0:00:00.79,Default,,0,0,0,,{\r\1c&H00FFFFFF&}سلام {\r\1c&H00FFFFFF&}دنیا {\r\kf21\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}این {\r\1c&H00FFFFFF&}یک {\r\1c&H00FFFFFF&}نمونه {\r\1c&H00FFFFFF&}زیرنویس {\r\1c&H00FFFFFF&}فارسی {\r\1c&H00FFFFFF&}است
+Dialogue: 1,0:00:00.79,0:00:00.94,Default,,0,0,0,,{\r\1c&H00FFFFFF&}سلام {\r\1c&H00FFFFFF&}دنیا {\r\1c&H00FFFFFF&}این {\r\kf15\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}یک {\r\1c&H00FFFFFF&}نمونه {\r\1c&H00FFFFFF&}زیرنویس {\r\1c&H00FFFFFF&}فارسی {\r\1c&H00FFFFFF&}است
+Dialogue: 1,0:00:00.94,0:00:01.29,Default,,0,0,0,,{\r\1c&H00FFFFFF&}سلام {\r\1c&H00FFFFFF&}دنیا {\r\1c&H00FFFFFF&}این {\r\1c&H00FFFFFF&}یک {\r\kf36\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}نمونه {\r\1c&H00FFFFFF&}زیرنویس {\r\1c&H00FFFFFF&}فارسی {\r\1c&H00FFFFFF&}است
+Dialogue: 1,0:00:01.29,0:00:01.79,Default,,0,0,0,,{\r\1c&H00FFFFFF&}سلام {\r\1c&H00FFFFFF&}دنیا {\r\1c&H00FFFFFF&}این {\r\1c&H00FFFFFF&}یک {\r\1c&H00FFFFFF&}نمونه {\r\kf50\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}زیرنویس {\r\1c&H00FFFFFF&}فارسی {\r\1c&H00FFFFFF&}است
+Dialogue: 1,0:00:01.79,0:00:02.15,Default,,0,0,0,,{\r\1c&H00FFFFFF&}سلام {\r\1c&H00FFFFFF&}دنیا {\r\1c&H00FFFFFF&}این {\r\1c&H00FFFFFF&}یک {\r\1c&H00FFFFFF&}نمونه {\r\1c&H00FFFFFF&}زیرنویس {\r\kf36\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}فارسی {\r\1c&H00FFFFFF&}است
+Dialogue: 1,0:00:02.15,0:00:02.36,Default,,0,0,0,,{\r\1c&H00FFFFFF&}سلام {\r\1c&H00FFFFFF&}دنیا {\r\1c&H00FFFFFF&}این {\r\1c&H00FFFFFF&}یک {\r\1c&H00FFFFFF&}نمونه {\r\1c&H00FFFFFF&}زیرنویس {\r\1c&H00FFFFFF&}فارسی {\r\kf21\fscx70\fscy70\t(0,80,\fscx125\fscy125)\t(80,160,\fscx100\fscy100)\alpha&HFF&\t(0,80,\alpha&H00&)}است
