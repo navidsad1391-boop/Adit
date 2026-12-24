@@ -47,11 +47,11 @@ jobs:
             echo "::error::Gradle build failed with exit code $status"
             echo "::error::Gradle log size: $(wc -c < /tmp/adit-gradle.log) bytes"
             echo "::notice::Compiler diagnostics:"
-            grep -Ei -A3 -B2 'error:|cannot find symbol|incompatible types|unreported exception|compilation failed|could not|failed to|exception' /tmp/adit-gradle.log | tail -60 | cut -c1-500 | sed 's/%/%25/g' | while IFS= read -r line; do
+            grep -Ei -A8 -B8 'error:|cannot find symbol|incompatible types|unreported exception|compilation failed|could not|failed to|exception|duplicate' /tmp/adit-gradle.log | tail -160 | cut -c1-500 | sed 's/%/%25/g' | while IFS= read -r line; do
               echo "::error::$line"
             done
             echo "::notice::Last Gradle lines (compiler context):"
-            tail -60 /tmp/adit-gradle.log | cut -c1-500 | sed 's/%/%25/g' | while IFS= read -r line; do
+            tail -220 /tmp/adit-gradle.log | cut -c1-500 | sed 's/%/%25/g' | while IFS= read -r line; do
               echo "::error::$line"
             done
           fi
