@@ -29,7 +29,7 @@ public final class FFmpegEngine {
                             double endSeconds, Callback callback) {
         double duration = Math.max(0.1, endSeconds - startSeconds);
         String command = String.format(Locale.US,
-                "-y -ss %.3f -i %s -t %.3f -c:v libx264 -c:a aac -pix_fmt yuv420p %s",
+                "-y -ss %.3f -i %s -t %.3f -c:v libopenh264 -c:a aac -pix_fmt yuv420p %s",
                 Math.max(0, startSeconds), quote(input), duration, quote(output));
         execute(command, new File(output), callback);
     }
@@ -44,7 +44,7 @@ public final class FFmpegEngine {
                         + "colorbalance=rs=%.3f:gs=0:bs=%.3f",
                 eqBrightness, contrast, saturation, warm, -warm);
         String command = "-y -i " + quote(input) + " -vf " + quote(filter)
-                + " -c:a copy -c:v libx264 -pix_fmt yuv420p " + quote(output);
+                + " -c:a copy -c:v libopenh264 -pix_fmt yuv420p " + quote(output);
         execute(command, new File(output), callback);
     }
 
@@ -110,7 +110,7 @@ public final class FFmpegEngine {
         }
         filters.append("ass=").append(quoteFilterPath(ass));
         String command = "-y -i " + quote(input) + " -vf " + quote(filters.toString())
-                + " -c:a copy -c:v libx264 -pix_fmt yuv420p "
+                + " -c:a copy -c:v libopenh264 -pix_fmt yuv420p "
                 + (fps > 0 ? "-r " + fps + " " : "") + quote(output);
         execute(command, new File(output), callback);
     }
@@ -138,7 +138,7 @@ public final class FFmpegEngine {
         if (filters.length() > 0) {
             command += " -vf " + quote(filters.toString());
         }
-        command += " -c:a copy -c:v libx264 -pix_fmt yuv420p "
+        command += " -c:a copy -c:v libopenh264 -pix_fmt yuv420p "
                 + (fps > 0 ? "-r " + fps + " " : "") + quote(output);
         execute(command, new File(output), callback);
     }
@@ -161,7 +161,7 @@ public final class FFmpegEngine {
                     + ":fps=30,fade=t=in:st=0:d=0.25";
         }
         String command = "-y -loop 1 -framerate 30 -i " + quote(image) + " -vf " + quote(filter)
-                + " -t 3 -r 30 -c:v libx264 -pix_fmt yuv420p -an " + quote(output);
+                + " -t 3 -r 30 -c:v libopenh264 -pix_fmt yuv420p -an " + quote(output);
         execute(command, new File(output), callback);
     }
 
@@ -171,10 +171,10 @@ public final class FFmpegEngine {
         File first = new File(firstOutput);
         File second = new File(secondOutput);
         String firstCommand = String.format(Locale.US,
-                "-y -i %s -t %.3f -c:v libx264 -c:a aac -pix_fmt yuv420p %s",
+                "-y -i %s -t %.3f -c:v libopenh264 -c:a aac -pix_fmt yuv420p %s",
                 quote(input), Math.max(0.1, atSeconds), quote(firstOutput));
         String secondCommand = String.format(Locale.US,
-                "-y -ss %.3f -i %s -c:v libx264 -c:a aac -pix_fmt yuv420p %s",
+                "-y -ss %.3f -i %s -c:v libopenh264 -c:a aac -pix_fmt yuv420p %s",
                 Math.max(0, atSeconds), quote(input), quote(secondOutput));
         execute(firstCommand, first, new Callback() {
             @Override
@@ -203,7 +203,7 @@ public final class FFmpegEngine {
         }
         filter.append("concat=n=").append(inputs.size()).append(":v=1:a=1[v][a]");
         command.append(" -filter_complex ").append(quote(filter.toString()))
-                .append(" -map [v] -map [a] -c:v libx264 -c:a aac -pix_fmt yuv420p ")
+                .append(" -map [v] -map [a] -c:v libopenh264 -c:a aac -pix_fmt yuv420p ")
                 .append(quote(output));
         execute(command.toString(), new File(output), callback);
     }
