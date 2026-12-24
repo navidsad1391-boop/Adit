@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId 'com.adit.app'
-        minSdk 23
+        minSdk 24
         targetSdk 35
         versionCode 1
         versionName '0.3.0'
@@ -27,5 +27,7 @@ android {
 }
 
 dependencies {
+    implementation 'dev.ffmpegkit-maintained:ffmpeg-kit-full:8.1.7'
+    implementation 'androidx.core:core:1.13.1'
     testImplementation 'junit:junit:4.13.2'
 }
